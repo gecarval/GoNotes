@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - lipgloss style api</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example shapes">
+<div class="exnav"><a href="lipgloss_place.html">← lipgloss_place</a><a href="../examples.html">all examples</a><a href="lipgloss_style_inspector.html">lipgloss_style_inspector →</a></div>
+<h1><span class="lib">Lip Gloss</span> · style API: inherit, unset, getters, place, measure <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">Styles are values you can query and combine. Inherit copies only the rules the target has NOT set. Unset* removes a rule. Get* reads rules back (handy to size components). SetString stores default text. PlaceHorizontal/PlaceVertical align a block inside a bigger area.</p>
+
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full"><span style="background:#5a56e0">  </span><span style="color:#fafafa;background:#5a56e0;font-weight:bold">base</span><span style="background:#5a56e0">  </span> <span style="color:#fafafa;background:#d9a74a;font-weight:bold">inherit</span> <span style="color:#fafafa;background:#5a56e0">unset</span>
+
+base: bold=true padding-left=2 frame=4×0
+
+status: <span style="color:#6fbf73">✔ done</span> (value: ✔ done)
+
+<span style="background:#2e3236">                          ╭──╮</span>
+<span style="background:#2e3236">                          │hi│</span>
+<span style="background:#2e3236">                          ╰──╯</span>
+<span style="background:#2e3236">             </span>  ← PlaceVertical(5, Bottom)
+<span style="background:#2e3236">             </span>                            
+<span style="background:#2e3236">             </span>                            
+<span style="background:#2e3236">             </span>                            
+<span style="background:#2e3236">at the bottom</span>                            
+
+Size(right) = 30×3</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Background">lipgloss.Background</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Padding">lipgloss.Padding</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Bold">lipgloss.Bold</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Inherit">lipgloss.Inherit</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-UnsetBold">lipgloss.UnsetBold</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-UnsetPadding">lipgloss.UnsetPadding</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Println">lipgloss.Println</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Render">lipgloss.Render</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetBold">lipgloss.GetBold</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetPaddingLeft">lipgloss.GetPaddingLeft</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetHorizontalFrameSize">lipgloss.GetHorizontalFrameSize</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetVerticalFrameSize">lipgloss.GetVerticalFrameSize</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-SetString">lipgloss.SetString</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Value">lipgloss.Value</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Border">lipgloss.Border</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-RoundedBorder">lipgloss.RoundedBorder</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-PlaceHorizontal">lipgloss.PlaceHorizontal</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-PlaceVertical">lipgloss.PlaceVertical</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-JoinHorizontal">lipgloss.JoinHorizontal</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Size">lipgloss.Size</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir lipgloss_style_api &amp;&amp; cd lipgloss_style_api
+go mod init lipgloss_style_api
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49</pre><pre class="code"><code><span class="c">// Lip Gloss example - style API: inherit, unset, getters, place, measure</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// Styles are values you can query and combine. Inherit copies only the</span>
+<span class="c">// rules the target has NOT set. Unset* removes a rule. Get* reads rules</span>
+<span class="c">// back (handy to size components). SetString stores default text.</span>
+<span class="c">// PlaceHorizontal/PlaceVertical align a block inside a bigger area.</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	base := lipgloss.<span class="f">NewStyle</span>().
+		<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#FAFAFA&quot;</span>)).
+		<span class="f">Background</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#5A56E0&quot;</span>)).
+		<span class="f">Padding</span>(<span class="n">0</span>, <span class="n">2</span>).
+		<span class="f">Bold</span>(<span class="b">true</span>)
+
+	<span class="c">// Inherit: keeps its own Background, takes everything else from base.</span>
+	warn := lipgloss.<span class="f">NewStyle</span>().<span class="f">Background</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#D9A74A&quot;</span>)).<span class="f">Inherit</span>(base)
+	<span class="c">// Unset: same as base but without bold and padding.</span>
+	plain := base.<span class="f">UnsetBold</span>().<span class="f">UnsetPadding</span>()
+
+	lipgloss.<span class="f">Println</span>(base.<span class="f">Render</span>(<span class="s">&quot;base&quot;</span>), warn.<span class="f">Render</span>(<span class="s">&quot;inherit&quot;</span>), plain.<span class="f">Render</span>(<span class="s">&quot;unset&quot;</span>))
+
+	<span class="c">// Getters read rules back.</span>
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;\nbase: bold=%v padding-left=%d frame=%d×%d\n&quot;</span>,
+		base.<span class="f">GetBold</span>(), base.<span class="f">GetPaddingLeft</span>(), base.<span class="f">GetHorizontalFrameSize</span>(), base.<span class="f">GetVerticalFrameSize</span>())
+
+	<span class="c">// SetString: the style carries its text; String() renders it.</span>
+	badge := lipgloss.<span class="f">NewStyle</span>().<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#6FBF73&quot;</span>)).<span class="f">SetString</span>(<span class="s">&quot;✔ done&quot;</span>)
+	lipgloss.<span class="f">Println</span>(<span class="s">&quot;\nstatus:&quot;</span>, badge.<span class="f">String</span>(), <span class="s">&quot;(value:&quot;</span>, badge.<span class="f">Value</span>()+<span class="s">&quot;)&quot;</span>)
+
+	<span class="c">// Place a block inside a fixed area.</span>
+	block := lipgloss.<span class="f">NewStyle</span>().<span class="f">Border</span>(lipgloss.<span class="f">RoundedBorder</span>()).<span class="f">Render</span>(<span class="s">&quot;hi&quot;</span>)
+	area := lipgloss.<span class="f">NewStyle</span>().<span class="f">Background</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#2E3236&quot;</span>))
+	right := lipgloss.<span class="f">PlaceHorizontal</span>(<span class="n">30</span>, lipgloss.<span class="t">Right</span>, block)
+	bottom := lipgloss.<span class="f">PlaceVertical</span>(<span class="n">5</span>, lipgloss.<span class="t">Bottom</span>, <span class="s">&quot;at the bottom&quot;</span>)
+	lipgloss.<span class="f">Println</span>(<span class="s">&quot;\n&quot;</span> + area.<span class="f">Render</span>(right))
+	lipgloss.<span class="f">Println</span>(lipgloss.<span class="f">JoinHorizontal</span>(lipgloss.<span class="t">Top</span>, area.<span class="f">Render</span>(bottom), <span class="s">&quot;  ← PlaceVertical(5, Bottom)&quot;</span>))
+
+	w, h := lipgloss.<span class="f">Size</span>(right)
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;\nSize(right) = %d×%d\n&quot;</span>, w, h)
+}</code></pre></div>
+<div class="exnav"><a href="lipgloss_place.html">← lipgloss_place</a><a href="../examples.html">all examples</a><a href="lipgloss_style_inspector.html">lipgloss_style_inspector →</a></div>
+<script type="text/plain" id="rawsrc">// Lip Gloss example - style API: inherit, unset, getters, place, measure
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// Styles are values you can query and combine. Inherit copies only the
+// rules the target has NOT set. Unset* removes a rule. Get* reads rules
+// back (handy to size components). SetString stores default text.
+// PlaceHorizontal/PlaceVertical align a block inside a bigger area.
+package main
+
+import (
+	"fmt"
+
+	"charm.land/lipgloss/v2"
+)
+
+func main() {
+	base := lipgloss.NewStyle().
+		Foreground(lipgloss.Color("#FAFAFA")).
+		Background(lipgloss.Color("#5A56E0")).
+		Padding(0, 2).
+		Bold(true)
+
+	// Inherit: keeps its own Background, takes everything else from base.
+	warn := lipgloss.NewStyle().Background(lipgloss.Color("#D9A74A")).Inherit(base)
+	// Unset: same as base but without bold and padding.
+	plain := base.UnsetBold().UnsetPadding()
+
+	lipgloss.Println(base.Render("base"), warn.Render("inherit"), plain.Render("unset"))
+
+	// Getters read rules back.
+	fmt.Printf("\nbase: bold=%v padding-left=%d frame=%d×%d\n",
+		base.GetBold(), base.GetPaddingLeft(), base.GetHorizontalFrameSize(), base.GetVerticalFrameSize())
+
+	// SetString: the style carries its text; String() renders it.
+	badge := lipgloss.NewStyle().Foreground(lipgloss.Color("#6FBF73")).SetString("✔ done")
+	lipgloss.Println("\nstatus:", badge.String(), "(value:", badge.Value()+")")
+
+	// Place a block inside a fixed area.
+	block := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).Render("hi")
+	area := lipgloss.NewStyle().Background(lipgloss.Color("#2E3236"))
+	right := lipgloss.PlaceHorizontal(30, lipgloss.Right, block)
+	bottom := lipgloss.PlaceVertical(5, lipgloss.Bottom, "at the bottom")
+	lipgloss.Println("\n" + area.Render(right))
+	lipgloss.Println(lipgloss.JoinHorizontal(lipgloss.Top, area.Render(bottom), "  ← PlaceVertical(5, Bottom)"))
+
+	w, h := lipgloss.Size(right)
+	fmt.Printf("\nSize(right) = %d×%d\n", w, h)
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

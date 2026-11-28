@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - viewport scroll api</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example models">
+<div class="exnav"><a href="viewport_pager.html">← viewport_pager</a><a href="../examples.html">all examples</a><a href="viewport_search.html">viewport_search →</a></div>
+<h1><span class="lib">Bubbles</span> · viewport scrolling API from code <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">Every scroll operation the keymap does is a method you can call yourself: line/half-page/page steps, jumps to an offset, horizontal moves and EnsureVisible to bring a line into view. The status line reads the viewport&#x27;s state back (AtTop, AtBottom, offsets, line counts).</p>
+<p class="keys">Keys: j/k line, d/u half page, f/b page, h/l sideways, g/G top/bottom, 5 line 50, 0 reset x, c clear highlights, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─
+·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─
+·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─
+·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─
+·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─
+·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─
+·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─
+·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─
+·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─
+·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─·─
+y 5 • x 17% • top false • bottom false • past bottom false • 10/100 lines visible
+j/k d/u f/b h/l g/G 5 0 c • q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">viewport.Model</span> <a class="chip models" href="../cheatsheet.html#fn-viewport-New">viewport.New</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-WithWidth">viewport.WithWidth</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-WithHeight">viewport.WithHeight</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-DefaultKeyMap">viewport.DefaultKeyMap</a> <span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip models" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip models" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip models" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-SetContentLines">viewport.SetContentLines</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-SetHighlights">viewport.SetHighlights</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-ScrollDown">viewport.ScrollDown</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-ScrollUp">viewport.ScrollUp</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-HalfPageDown">viewport.HalfPageDown</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-HalfPageUp">viewport.HalfPageUp</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-PageDown">viewport.PageDown</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-PageUp">viewport.PageUp</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-ScrollLeft">viewport.ScrollLeft</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-ScrollRight">viewport.ScrollRight</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-SetYOffset">viewport.SetYOffset</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-TotalLineCount">viewport.TotalLineCount</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-EnsureVisible">viewport.EnsureVisible</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-SetXOffset">viewport.SetXOffset</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-ClearHighlights">viewport.ClearHighlights</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-Update">viewport.Update</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-YOffset">viewport.YOffset</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-HorizontalScrollPercent">viewport.HorizontalScrollPercent</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-AtTop">viewport.AtTop</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-AtBottom">viewport.AtBottom</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-PastBottom">viewport.PastBottom</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-VisibleLineCount">viewport.VisibleLineCount</a> <a class="chip models" href="../cheatsheet.html#fn-viewport-View">viewport.View</a> <a class="chip models" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir viewport_scroll_api &amp;&amp; cd viewport_scroll_api
+go mod init viewport_scroll_api
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89</pre><pre class="code"><code><span class="c">// Bubbles example - viewport scrolling API from code</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// Every scroll operation the keymap does is a method you can call yourself:</span>
+<span class="c">// line/half-page/page steps, jumps to an offset, horizontal moves and</span>
+<span class="c">// EnsureVisible to bring a line into view. The status line reads the</span>
+<span class="c">// viewport&#x27;s state back (AtTop, AtBottom, offsets, line counts).</span>
+<span class="c">//</span>
+<span class="c">// Keys: j/k line, d/u half page, f/b page, h/l sideways, g/G top/bottom, 5 line 50, 0 reset x, c clear highlights, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/viewport&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">type</span> model <span class="k">struct</span>{ vp viewport.<span class="t">Model</span> }
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	lines := <span class="b">make</span>([]<span class="b">string</span>, <span class="n">100</span>)
+	<span class="k">for</span> i := <span class="k">range</span> lines {
+		<span class="f">lines</span>[i] = fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%3d %s&quot;</span>, i+<span class="n">1</span>, strings.<span class="f">Repeat</span>(<span class="s">&quot;·─&quot;</span>, <span class="n">40</span>))
+	}
+	vp := viewport.<span class="f">New</span>(viewport.<span class="f">WithWidth</span>(<span class="n">60</span>), viewport.<span class="f">WithHeight</span>(<span class="n">10</span>))
+	vp.<span class="t">KeyMap</span> = viewport.<span class="f">DefaultKeyMap</span>()
+	vp.<span class="f">SetContentLines</span>(lines) <span class="c">// a slice of lines instead of one string</span>
+	vp.<span class="f">SetHighlights</span>([][]<span class="b">int</span>{{<span class="n">0</span>, <span class="n">3</span>}})
+	<span class="k">return</span> model{vp: vp}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> m.vp.<span class="f">Init</span>() }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">if</span> k, ok := msg.(tea.<span class="t">KeyPressMsg</span>); ok {
+		<span class="k">switch</span> k.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		<span class="k">case</span> <span class="s">&quot;j&quot;</span>:
+			m.vp.<span class="f">ScrollDown</span>(<span class="n">1</span>)
+		<span class="k">case</span> <span class="s">&quot;k&quot;</span>:
+			m.vp.<span class="f">ScrollUp</span>(<span class="n">1</span>)
+		<span class="k">case</span> <span class="s">&quot;d&quot;</span>:
+			m.vp.<span class="f">HalfPageDown</span>()
+		<span class="k">case</span> <span class="s">&quot;u&quot;</span>:
+			m.vp.<span class="f">HalfPageUp</span>()
+		<span class="k">case</span> <span class="s">&quot;f&quot;</span>:
+			m.vp.<span class="f">PageDown</span>()
+		<span class="k">case</span> <span class="s">&quot;b&quot;</span>:
+			m.vp.<span class="f">PageUp</span>()
+		<span class="k">case</span> <span class="s">&quot;h&quot;</span>:
+			m.vp.<span class="f">ScrollLeft</span>(<span class="n">4</span>)
+		<span class="k">case</span> <span class="s">&quot;l&quot;</span>:
+			m.vp.<span class="f">ScrollRight</span>(<span class="n">4</span>)
+		<span class="k">case</span> <span class="s">&quot;g&quot;</span>:
+			m.vp.<span class="f">SetYOffset</span>(<span class="n">0</span>)
+		<span class="k">case</span> <span class="s">&quot;G&quot;</span>:
+			m.vp.<span class="f">SetYOffset</span>(m.vp.<span class="f">TotalLineCount</span>())
+		<span class="k">case</span> <span class="s">&quot;5&quot;</span>:
+			m.vp.<span class="f">EnsureVisible</span>(<span class="n">49</span>, <span class="n">0</span>, <span class="n">10</span>)
+		<span class="k">case</span> <span class="s">&quot;0&quot;</span>:
+			m.vp.<span class="f">SetXOffset</span>(<span class="n">0</span>)
+		<span class="k">case</span> <span class="s">&quot;c&quot;</span>:
+			m.vp.<span class="f">ClearHighlights</span>()
+		}
+		<span class="k">return</span> m, <span class="b">nil</span>
+	}
+	<span class="k">var</span> cmd tea.<span class="t">Cmd</span>
+	m.vp, cmd = m.vp.<span class="f">Update</span>(msg)
+	<span class="k">return</span> m, cmd
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	status := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;y %d • x %.0f%% • top %v • bottom %v • past bottom %v • %d/%d lines visible&quot;</span>,
+		m.vp.<span class="f">YOffset</span>(), m.vp.<span class="f">HorizontalScrollPercent</span>()*<span class="n">100</span>, m.vp.<span class="f">AtTop</span>(), m.vp.<span class="f">AtBottom</span>(), m.vp.<span class="f">PastBottom</span>(),
+		m.vp.<span class="f">VisibleLineCount</span>(), m.vp.<span class="f">TotalLineCount</span>())
+	<span class="k">return</span> tea.<span class="f">NewView</span>(m.vp.<span class="f">View</span>() + <span class="s">&quot;\n&quot;</span> + status + <span class="s">&quot;\nj/k d/u f/b h/l g/G 5 0 c • q quit\n&quot;</span>)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="viewport_pager.html">← viewport_pager</a><a href="../examples.html">all examples</a><a href="viewport_search.html">viewport_search →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - viewport scrolling API from code
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// Every scroll operation the keymap does is a method you can call yourself:
+// line/half-page/page steps, jumps to an offset, horizontal moves and
+// EnsureVisible to bring a line into view. The status line reads the
+// viewport's state back (AtTop, AtBottom, offsets, line counts).
+//
+// Keys: j/k line, d/u half page, f/b page, h/l sideways, g/G top/bottom, 5 line 50, 0 reset x, c clear highlights, q quit
+package main
+
+import (
+	"fmt"
+	"os"
+	"strings"
+
+	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
+)
+
+type model struct{ vp viewport.Model }
+
+func initialModel() model {
+	lines := make([]string, 100)
+	for i := range lines {
+		lines[i] = fmt.Sprintf("%3d %s", i+1, strings.Repeat("·─", 40))
+	}
+	vp := viewport.New(viewport.WithWidth(60), viewport.WithHeight(10))
+	vp.KeyMap = viewport.DefaultKeyMap()
+	vp.SetContentLines(lines) // a slice of lines instead of one string
+	vp.SetHighlights([][]int{{0, 3}})
+	return model{vp: vp}
+}
+
+func (m model) Init() tea.Cmd { return m.vp.Init() }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		switch k.String() {
+		case "q", "ctrl+c":
+			return m, tea.Quit
+		case "j":
+			m.vp.ScrollDown(1)
+		case "k":
+			m.vp.ScrollUp(1)
+		case "d":
+			m.vp.HalfPageDown()
+		case "u":
+			m.vp.HalfPageUp()
+		case "f":
+			m.vp.PageDown()
+		case "b":
+			m.vp.PageUp()
+		case "h":
+			m.vp.ScrollLeft(4)
+		case "l":
+			m.vp.ScrollRight(4)
+		case "g":
+			m.vp.SetYOffset(0)
+		case "G":
+			m.vp.SetYOffset(m.vp.TotalLineCount())
+		case "5":
+			m.vp.EnsureVisible(49, 0, 10)
+		case "0":
+			m.vp.SetXOffset(0)
+		case "c":
+			m.vp.ClearHighlights()
+		}
+		return m, nil
+	}
+	var cmd tea.Cmd
+	m.vp, cmd = m.vp.Update(msg)
+	return m, cmd
+}
+
+func (m model) View() tea.View {
+	status := fmt.Sprintf("y %d • x %.0f%% • top %v • bottom %v • past bottom %v • %d/%d lines visible",
+		m.vp.YOffset(), m.vp.HorizontalScrollPercent()*100, m.vp.AtTop(), m.vp.AtBottom(), m.vp.PastBottom(),
+		m.vp.VisibleLineCount(), m.vp.TotalLineCount())
+	return tea.NewView(m.vp.View() + "\n" + status + "\nj/k d/u f/b h/l g/G 5 0 c • q quit\n")
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

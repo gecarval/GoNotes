@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example textures">
-<div class="exnav"><a href="textinput_basic.html">← textinput_basic</a><a href="../examples.html">all examples</a><a href="textinput_form.html">textinput_form →</a></div>
+<div class="exnav"><a href="textinput_basic.html">← textinput_basic</a><a href="../examples.html">all examples</a><a href="textinput_api_tour.html">textinput_api_tour →</a></div>
 <h1><span class="lib">Bubbles</span> · multi-line textarea <span class="difficulty">⭐⭐☆☆</span></h1>
 <p class="exdesc">textarea is the multi-line sibling of textinput: same Focus/Blur/Value API, plus SetWidth/SetHeight, line numbers and a character limit. Resize it from tea.WindowSizeMsg so it fills the terminal.</p>
 <p class="keys">Keys: type, esc toggle focus, ctrl+s &quot;save&quot;, ctrl+c quit</p>
@@ -61,7 +65,7 @@ function toggleDarkMode() {
 <pre class="runbox">mkdir textarea_basic &amp;&amp; cd textarea_basic
 go mod init textarea_basic
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2 charm.land/lipgloss/v2@v2.0.6 charm.land/bubbles/v2@v2.2.2
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -216,7 +220,7 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="textinput_basic.html">← textinput_basic</a><a href="../examples.html">all examples</a><a href="textinput_form.html">textinput_form →</a></div>
+<div class="exnav"><a href="textinput_basic.html">← textinput_basic</a><a href="../examples.html">all examples</a><a href="textinput_api_tour.html">textinput_api_tour →</a></div>
 <script type="text/plain" id="rawsrc">// Bubbles example - multi-line textarea
 //
 // Example complexity rating: [★★☆☆] 2/4

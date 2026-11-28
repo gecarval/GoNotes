@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example shaders">
-<div class="exnav"><a href="lipgloss_tree_list.html">← lipgloss_tree_list</a><a href="../examples.html">all examples</a><span></span></div>
+<div class="exnav"><a href="lipgloss_tree_list.html">← lipgloss_tree_list</a><a href="../examples.html">all examples</a><a href="lipgloss_table_list_tree_api.html">lipgloss_table_list_tree_api →</a></div>
 <h1><span class="lib">Lip Gloss</span> · static table (lipgloss/table) <span class="difficulty">⭐⭐☆☆</span></h1>
 <p class="exdesc">lipgloss/table renders a table to a string. It is NOT interactive (for a scrollable, selectable table see bubbles/table). StyleFunc lets you style each cell based on its row and column.</p>
 
@@ -46,7 +50,7 @@ function toggleDarkMode() {
 <pre class="runbox">mkdir lipgloss_table &amp;&amp; cd lipgloss_table
 go mod init lipgloss_table
 # save the code below as main.go, then:
-go get charm.land/lipgloss/v2@v2.0.6
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -131,7 +135,7 @@ go run .</pre>
 
 	lipgloss.<span class="f">Println</span>(t) <span class="c">// *table.Table implements fmt.Stringer</span>
 }</code></pre></div>
-<div class="exnav"><a href="lipgloss_tree_list.html">← lipgloss_tree_list</a><a href="../examples.html">all examples</a><span></span></div>
+<div class="exnav"><a href="lipgloss_tree_list.html">← lipgloss_tree_list</a><a href="../examples.html">all examples</a><a href="lipgloss_table_list_tree_api.html">lipgloss_table_list_tree_api →</a></div>
 <script type="text/plain" id="rawsrc">// Lip Gloss example - static table (lipgloss/table)
 //
 // Example complexity rating: [★★☆☆] 2/4

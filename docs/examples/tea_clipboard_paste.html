@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - tea clipboard paste</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="tea_async_cmd.html">← tea_async_cmd</a><a href="../examples.html">all examples</a><a href="tea_mouse.html">tea_mouse →</a></div>
+<h1><span class="lib">Bubble Tea</span> · clipboard and bracketed paste <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">tea.SetClipboard copies text with the OSC52 escape sequence (works over SSH too). tea.ReadClipboard asks the terminal for its clipboard and the answer arrives as tea.ClipboardMsg. Pasting with your terminal&#x27;s own shortcut arrives as ONE tea.PasteMsg instead of many key presses.</p>
+<p class="keys">Keys: c copy the quote, v read the clipboard, paste anything, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">&quot;Simplicity is prerequisite for reliability. (Dijkstra)&quot;
+
+status: copied the quote (try pasting it somewhere)
+
+c copy • v read clipboard • paste with your terminal • q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.ClipboardMsg</span> <span class="chip type">tea.PasteStartMsg</span> <span class="chip type">tea.PasteMsg</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip core" href="../cheatsheet.html#fn-tea-SetClipboard">tea.SetClipboard</a> <a class="chip core" href="../cheatsheet.html#fn-tea-ReadClipboard">tea.ReadClipboard</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip core" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip core" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir tea_clipboard_paste &amp;&amp; cd tea_clipboard_paste
+go mod init tea_clipboard_paste
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68</pre><pre class="code"><code><span class="c">// Bubble Tea example - clipboard and bracketed paste</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// tea.SetClipboard copies text with the OSC52 escape sequence (works over</span>
+<span class="c">// SSH too). tea.ReadClipboard asks the terminal for its clipboard and the</span>
+<span class="c">// answer arrives as tea.ClipboardMsg. Pasting with your terminal&#x27;s own</span>
+<span class="c">// shortcut arrives as ONE tea.PasteMsg instead of many key presses.</span>
+<span class="c">//</span>
+<span class="c">// Keys: c copy the quote, v read the clipboard, paste anything, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">const</span> quote = <span class="s">&quot;Simplicity is prerequisite for reliability. (Dijkstra)&quot;</span>
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	status <span class="b">string</span>
+	pasted <span class="b">string</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model { <span class="k">return</span> model{status: <span class="s">&quot;nothing yet&quot;</span>} }
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="b">nil</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">switch</span> msg := msg.(<span class="k">type</span>) {
+	<span class="k">case</span> tea.<span class="t">ClipboardMsg</span>: <span class="c">// reply to tea.ReadClipboard</span>
+		m.status = fmt.<span class="f">Sprintf</span>(<span class="s">&quot;clipboard contains %q&quot;</span>, msg.<span class="t">Content</span>)
+	<span class="k">case</span> tea.<span class="t">PasteStartMsg</span>:
+		m.status = <span class="s">&quot;receiving a paste...&quot;</span>
+	<span class="k">case</span> tea.<span class="t">PasteMsg</span>: <span class="c">// the whole paste at once</span>
+		m.pasted = msg.<span class="t">Content</span>
+		m.status = fmt.<span class="f">Sprintf</span>(<span class="s">&quot;pasted %d characters&quot;</span>, <span class="b">len</span>(msg.<span class="t">Content</span>))
+	<span class="k">case</span> tea.<span class="t">KeyPressMsg</span>:
+		<span class="k">switch</span> msg.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;c&quot;</span>:
+			m.status = <span class="s">&quot;copied the quote (try pasting it somewhere)&quot;</span>
+			<span class="k">return</span> m, tea.<span class="f">SetClipboard</span>(quote)
+		<span class="k">case</span> <span class="s">&quot;v&quot;</span>:
+			m.status = <span class="s">&quot;asking the terminal...&quot;</span>
+			<span class="k">return</span> m, tea.<span class="t">ReadClipboard</span> <span class="c">// used as a value: it IS a Cmd</span>
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		}
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	s := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%q\n\nstatus: %s\n&quot;</span>, quote, m.status)
+	<span class="k">if</span> m.pasted != <span class="s">&quot;&quot;</span> {
+		s += <span class="s">&quot;\nlast paste:\n&quot;</span> + m.pasted + <span class="s">&quot;\n&quot;</span>
+	}
+	<span class="k">return</span> tea.<span class="f">NewView</span>(s + <span class="s">&quot;\nc copy • v read clipboard • paste with your terminal • q quit\n&quot;</span>)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="tea_async_cmd.html">← tea_async_cmd</a><a href="../examples.html">all examples</a><a href="tea_mouse.html">tea_mouse →</a></div>
+<script type="text/plain" id="rawsrc">// Bubble Tea example - clipboard and bracketed paste
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// tea.SetClipboard copies text with the OSC52 escape sequence (works over
+// SSH too). tea.ReadClipboard asks the terminal for its clipboard and the
+// answer arrives as tea.ClipboardMsg. Pasting with your terminal's own
+// shortcut arrives as ONE tea.PasteMsg instead of many key presses.
+//
+// Keys: c copy the quote, v read the clipboard, paste anything, q quit
+package main
+
+import (
+	"fmt"
+	"os"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+const quote = "Simplicity is prerequisite for reliability. (Dijkstra)"
+
+type model struct {
+	status string
+	pasted string
+}
+
+func initialModel() model { return model{status: "nothing yet"} }
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.ClipboardMsg: // reply to tea.ReadClipboard
+		m.status = fmt.Sprintf("clipboard contains %q", msg.Content)
+	case tea.PasteStartMsg:
+		m.status = "receiving a paste..."
+	case tea.PasteMsg: // the whole paste at once
+		m.pasted = msg.Content
+		m.status = fmt.Sprintf("pasted %d characters", len(msg.Content))
+	case tea.KeyPressMsg:
+		switch msg.String() {
+		case "c":
+			m.status = "copied the quote (try pasting it somewhere)"
+			return m, tea.SetClipboard(quote)
+		case "v":
+			m.status = "asking the terminal..."
+			return m, tea.ReadClipboard // used as a value: it IS a Cmd
+		case "q", "ctrl+c":
+			return m, tea.Quit
+		}
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	s := fmt.Sprintf("%q\n\nstatus: %s\n", quote, m.status)
+	if m.pasted != "" {
+		s += "\nlast paste:\n" + m.pasted + "\n"
+	}
+	return tea.NewView(s + "\nc copy • v read clipboard • paste with your terminal • q quit\n")
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

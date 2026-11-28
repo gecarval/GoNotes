@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example core">
-<div class="exnav"><a href="tea_async_cmd.html">← tea_async_cmd</a><a href="../examples.html">all examples</a><a href="tea_tick.html">tea_tick →</a></div>
+<div class="exnav"><a href="tea_clipboard_paste.html">← tea_clipboard_paste</a><a href="../examples.html">all examples</a><a href="tea_native_progress.html">tea_native_progress →</a></div>
 <h1><span class="lib">Bubble Tea</span> · mouse events <span class="difficulty">⭐⭐☆☆</span></h1>
 <p class="exdesc">Mouse reporting is enabled per frame through View.MouseMode. Clicks, releases, wheel and motion arrive as different message types, all implementing tea.MouseMsg (call .Mouse() to get X, Y and Button).</p>
 <p class="keys">Mouse: click anywhere, scroll the wheel. Keys: q quit</p>
@@ -43,7 +47,7 @@ click, scroll or move the mouse • q quit</pre></div>
 <pre class="runbox">mkdir tea_mouse &amp;&amp; cd tea_mouse
 go mod init tea_mouse
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -180,7 +184,7 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="tea_async_cmd.html">← tea_async_cmd</a><a href="../examples.html">all examples</a><a href="tea_tick.html">tea_tick →</a></div>
+<div class="exnav"><a href="tea_clipboard_paste.html">← tea_clipboard_paste</a><a href="../examples.html">all examples</a><a href="tea_native_progress.html">tea_native_progress →</a></div>
 <script type="text/plain" id="rawsrc">// Bubble Tea example - mouse events
 //
 // Example complexity rating: [★★☆☆] 2/4

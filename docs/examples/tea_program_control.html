@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - tea program control</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="tea_terminal_features.html">← tea_terminal_features</a><a href="../examples.html">all examples</a><a href="tea_program_options.html">tea_program_options →</a></div>
+<h1><span class="lib">Bubble Tea</span> · controlling the Program: exec, release, kill, wait <span class="difficulty">⭐⭐⭐⭐</span></h1>
+<p class="exdesc">tea.Exec runs ANY type that implements tea.ExecCommand (not only *exec.Cmd) with the terminal handed over to it. ReleaseTerminal and RestoreTerminal do the same by hand. Kill stops the program from another goroutine and Wait blocks until it has shut down. The remaining ProgramOptions tune signals, panics, colors and the environment.</p>
+<p class="keys">Keys: x run a countdown, r release the terminal for 2s, k kill, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">x exec countdown • r release terminal • k kill • q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">tea.Program</span> <span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip core" href="../cheatsheet.html#fn-tea-Exec">tea.Exec</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip core" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip core" href="../cheatsheet.html#fn-tea-LogToFileWith">tea.LogToFileWith</a> <a class="chip core" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithEnvironment">tea.WithEnvironment</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithColorProfile">tea.WithColorProfile</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithoutCatchPanics">tea.WithoutCatchPanics</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithoutSignalHandler">tea.WithoutSignalHandler</a> <span class="chip type">tea.ErrProgramKilled</span> <a class="chip core" href="../cheatsheet.html#fn-tea-ReleaseTerminal">tea.ReleaseTerminal</a> <a class="chip core" href="../cheatsheet.html#fn-tea-RestoreTerminal">tea.RestoreTerminal</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Kill">tea.Kill</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Run">tea.Run</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Wait">tea.Wait</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Println">tea.Println</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir tea_program_control &amp;&amp; cd tea_program_control
+go mod init tea_program_control
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119</pre><pre class="code"><code><span class="c">// Bubble Tea example - controlling the Program: exec, release, kill, wait</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★★] 4/4</span>
+<span class="c">//</span>
+<span class="c">// tea.Exec runs ANY type that implements tea.ExecCommand (not only</span>
+<span class="c">// *exec.Cmd) with the terminal handed over to it. ReleaseTerminal and</span>
+<span class="c">// RestoreTerminal do the same by hand. Kill stops the program from another</span>
+<span class="c">// goroutine and Wait blocks until it has shut down. The remaining</span>
+<span class="c">// ProgramOptions tune signals, panics, colors and the environment.</span>
+<span class="c">//</span>
+<span class="c">// Keys: x run a countdown, r release the terminal for 2s, k kill, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;io&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+
+	<span class="s">&quot;github.com/charmbracelet/colorprofile&quot;</span>
+
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">var</span> program *tea.<span class="t">Program</span> <span class="c">// needed by commands that act on the whole program</span>
+
+<span class="c">// countdown is a custom ExecCommand: it gets the terminal while it runs.</span>
+<span class="k">type</span> countdown <span class="k">struct</span>{ out io.<span class="t">Writer</span> }
+
+<span class="k">func</span> (c *countdown) <span class="f">Run</span>() <span class="b">error</span> {
+	<span class="k">for</span> i := <span class="n">3</span>; i &gt; <span class="n">0</span>; i-- {
+		fmt.<span class="f">Fprintf</span>(c.out, <span class="s">&quot;%d...\n&quot;</span>, i)
+		time.<span class="f">Sleep</span>(<span class="n">500</span> * time.<span class="t">Millisecond</span>)
+	}
+	<span class="k">return</span> <span class="b">nil</span>
+}
+<span class="k">func</span> (c *countdown) <span class="f">SetStdin</span>(io.<span class="t">Reader</span>)    {}
+<span class="k">func</span> (c *countdown) <span class="f">SetStdout</span>(w io.<span class="t">Writer</span>) { c.out = w }
+<span class="k">func</span> (c *countdown) <span class="f">SetStderr</span>(io.<span class="t">Writer</span>)   {}
+
+<span class="k">type</span> execDoneMsg <span class="k">struct</span>{ err <span class="b">error</span> }
+<span class="k">type</span> restoredMsg <span class="k">struct</span>{}
+
+<span class="k">type</span> model <span class="k">struct</span>{ log []<span class="b">string</span> }
+
+<span class="k">func</span> <span class="f">initialModel</span>() model { <span class="k">return</span> model{} }
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="b">nil</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">switch</span> msg := msg.(<span class="k">type</span>) {
+	<span class="k">case</span> execDoneMsg:
+		m.log = <span class="b">append</span>(m.log, fmt.<span class="f">Sprintf</span>(<span class="s">&quot;countdown finished (err=%v)&quot;</span>, msg.err))
+	<span class="k">case</span> restoredMsg:
+		m.log = <span class="b">append</span>(m.log, <span class="s">&quot;terminal restored&quot;</span>)
+	<span class="k">case</span> tea.<span class="t">KeyPressMsg</span>:
+		<span class="k">switch</span> msg.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;x&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="f">Exec</span>(&amp;countdown{}, <span class="k">func</span>(err <span class="b">error</span>) tea.<span class="t">Msg</span> { <span class="k">return</span> execDoneMsg{err} })
+		<span class="k">case</span> <span class="s">&quot;r&quot;</span>:
+			<span class="k">return</span> m, <span class="k">func</span>() tea.<span class="t">Msg</span> {
+				<span class="k">if</span> err := program.<span class="f">ReleaseTerminal</span>(); err != <span class="b">nil</span> {
+					<span class="k">return</span> execDoneMsg{err}
+				}
+				fmt.<span class="f">Println</span>(<span class="s">&quot;the TUI is paused: this is plain stdout for 2 seconds&quot;</span>)
+				time.<span class="f">Sleep</span>(<span class="n">2</span> * time.<span class="t">Second</span>)
+				program.<span class="f">RestoreTerminal</span>()
+				<span class="k">return</span> restoredMsg{}
+			}
+		<span class="k">case</span> <span class="s">&quot;k&quot;</span>:
+			<span class="k">go</span> program.<span class="f">Kill</span>() <span class="c">// like ctrl+c from outside, no cleanup in Update</span>
+			<span class="k">return</span> m, <span class="b">nil</span>
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		}
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	s := <span class="s">&quot;x exec countdown • r release terminal • k kill • q quit\n\n&quot;</span>
+	<span class="k">for</span> _, l := <span class="k">range</span> m.log {
+		s += <span class="s">&quot;  &quot;</span> + l + <span class="s">&quot;\n&quot;</span>
+	}
+	<span class="k">return</span> tea.<span class="f">NewView</span>(s)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	logger := log.<span class="f">New</span>(io.<span class="t">Discard</span>, <span class="s">&quot;&quot;</span>, log.<span class="t">LstdFlags</span>)
+	f, err := tea.<span class="f">LogToFileWith</span>(<span class="s">&quot;debug.log&quot;</span>, <span class="s">&quot;ctl &quot;</span>, logger) <span class="c">// any SetOutput/SetPrefix logger</span>
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+	<span class="k">defer</span> f.<span class="f">Close</span>()
+
+	program = tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>(),
+		tea.<span class="f">WithEnvironment</span>(os.<span class="f">Environ</span>()),          <span class="c">// what EnvMsg will report</span>
+		tea.<span class="f">WithColorProfile</span>(colorprofile.<span class="t">ANSI256</span>), <span class="c">// force 256 colors</span>
+		tea.<span class="f">WithoutCatchPanics</span>(),                   <span class="c">// crash with a real stack trace</span>
+		tea.<span class="f">WithoutSignalHandler</span>(),                 <span class="c">// we handle SIGINT/SIGTERM ourselves (or not)</span>
+	)
+
+	done := <span class="b">make</span>(<span class="k">chan</span> <span class="b">error</span>, <span class="n">1</span>)
+	<span class="k">go</span> <span class="k">func</span>() {
+		_, err := program.<span class="f">Run</span>()
+		done &lt;- err
+	}()
+	program.<span class="f">Wait</span>() <span class="c">// blocks until the program has fully shut down</span>
+	logger.<span class="f">Println</span>(<span class="s">&quot;program finished&quot;</span>)
+
+	<span class="k">if</span> err := &lt;-done; errors.<span class="f">Is</span>(err, tea.<span class="t">ErrProgramKilled</span>) {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;killed with Program.Kill&quot;</span>)
+	} <span class="k">else</span> <span class="k">if</span> err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="tea_terminal_features.html">← tea_terminal_features</a><a href="../examples.html">all examples</a><a href="tea_program_options.html">tea_program_options →</a></div>
+<script type="text/plain" id="rawsrc">// Bubble Tea example - controlling the Program: exec, release, kill, wait
+//
+// Example complexity rating: [★★★★] 4/4
+//
+// tea.Exec runs ANY type that implements tea.ExecCommand (not only
+// *exec.Cmd) with the terminal handed over to it. ReleaseTerminal and
+// RestoreTerminal do the same by hand. Kill stops the program from another
+// goroutine and Wait blocks until it has shut down. The remaining
+// ProgramOptions tune signals, panics, colors and the environment.
+//
+// Keys: x run a countdown, r release the terminal for 2s, k kill, q quit
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"os"
+	"time"
+
+	"github.com/charmbracelet/colorprofile"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+var program *tea.Program // needed by commands that act on the whole program
+
+// countdown is a custom ExecCommand: it gets the terminal while it runs.
+type countdown struct{ out io.Writer }
+
+func (c *countdown) Run() error {
+	for i := 3; i > 0; i-- {
+		fmt.Fprintf(c.out, "%d...\n", i)
+		time.Sleep(500 * time.Millisecond)
+	}
+	return nil
+}
+func (c *countdown) SetStdin(io.Reader)    {}
+func (c *countdown) SetStdout(w io.Writer) { c.out = w }
+func (c *countdown) SetStderr(io.Writer)   {}
+
+type execDoneMsg struct{ err error }
+type restoredMsg struct{}
+
+type model struct{ log []string }
+
+func initialModel() model { return model{} }
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case execDoneMsg:
+		m.log = append(m.log, fmt.Sprintf("countdown finished (err=%v)", msg.err))
+	case restoredMsg:
+		m.log = append(m.log, "terminal restored")
+	case tea.KeyPressMsg:
+		switch msg.String() {
+		case "x":
+			return m, tea.Exec(&countdown{}, func(err error) tea.Msg { return execDoneMsg{err} })
+		case "r":
+			return m, func() tea.Msg {
+				if err := program.ReleaseTerminal(); err != nil {
+					return execDoneMsg{err}
+				}
+				fmt.Println("the TUI is paused: this is plain stdout for 2 seconds")
+				time.Sleep(2 * time.Second)
+				program.RestoreTerminal()
+				return restoredMsg{}
+			}
+		case "k":
+			go program.Kill() // like ctrl+c from outside, no cleanup in Update
+			return m, nil
+		case "q", "ctrl+c":
+			return m, tea.Quit
+		}
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	s := "x exec countdown • r release terminal • k kill • q quit\n\n"
+	for _, l := range m.log {
+		s += "  " + l + "\n"
+	}
+	return tea.NewView(s)
+}
+
+func main() {
+	logger := log.New(io.Discard, "", log.LstdFlags)
+	f, err := tea.LogToFileWith("debug.log", "ctl ", logger) // any SetOutput/SetPrefix logger
+	if err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+	defer f.Close()
+
+	program = tea.NewProgram(initialModel(),
+		tea.WithEnvironment(os.Environ()),          // what EnvMsg will report
+		tea.WithColorProfile(colorprofile.ANSI256), // force 256 colors
+		tea.WithoutCatchPanics(),                   // crash with a real stack trace
+		tea.WithoutSignalHandler(),                 // we handle SIGINT/SIGTERM ourselves (or not)
+	)
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := program.Run()
+		done <- err
+	}()
+	program.Wait() // blocks until the program has fully shut down
+	logger.Println("program finished")
+
+	if err := <-done; errors.Is(err, tea.ErrProgramKilled) {
+		fmt.Println("killed with Program.Kill")
+	} else if err != nil {
+		fmt.Println("error:", err)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

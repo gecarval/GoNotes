@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example audio">
-<div class="exnav"><a href="progress_bar.html">← progress_bar</a><a href="../examples.html">all examples</a><a href="lipgloss_tree_list.html">lipgloss_tree_list →</a></div>
+<div class="exnav"><a href="spinner_gallery.html">← spinner_gallery</a><a href="../examples.html">all examples</a><a href="timer_controls.html">timer_controls →</a></div>
 <h1><span class="lib">Bubbles</span> · timer and stopwatch side by side <span class="difficulty">⭐⭐☆☆</span></h1>
 <p class="exdesc">timer counts down and sends timer.TimeoutMsg at zero; stopwatch counts up. Both tick through their own TickMsg; each message carries an ID, so forwarding a msg to BOTH components is safe: the wrong one ignores it.</p>
 <p class="keys">Keys: space start/stop both, r reset stopwatch, q quit</p>
@@ -43,7 +47,7 @@ function toggleDarkMode() {
 <pre class="runbox">mkdir timer_stopwatch &amp;&amp; cd timer_stopwatch
 go mod init timer_stopwatch
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2 charm.land/lipgloss/v2@v2.0.6 charm.land/bubbles/v2@v2.2.2
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -200,7 +204,7 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="progress_bar.html">← progress_bar</a><a href="../examples.html">all examples</a><a href="lipgloss_tree_list.html">lipgloss_tree_list →</a></div>
+<div class="exnav"><a href="spinner_gallery.html">← spinner_gallery</a><a href="../examples.html">all examples</a><a href="timer_controls.html">timer_controls →</a></div>
 <script type="text/plain" id="rawsrc">// Bubbles example - timer and stopwatch side by side
 //
 // Example complexity rating: [★★☆☆] 2/4

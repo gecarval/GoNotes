@@ -7,51 +7,57 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example shapes">
-<div class="exnav"><a href="lipgloss_place.html">← lipgloss_place</a><a href="../examples.html">all examples</a><a href="textinput_basic.html">textinput_basic →</a></div>
+<div class="exnav"><a href="lipgloss_canvas_print.html">← lipgloss_canvas_print</a><a href="../examples.html">all examples</a><a href="lipgloss_layers_mouse.html">lipgloss_layers_mouse →</a></div>
 <h1><span class="lib">Lip Gloss</span> · responsive two-column layout <span class="difficulty">⭐⭐⭐☆</span></h1>
-<p class="exdesc">To make boxes fill the terminal you must subtract the &quot;frame&quot; (border + padding + margin) from the available space. GetHorizontalFrameSize and GetVerticalFrameSize give you exactly that number.</p>
+<p class="exdesc">In Lip Gloss v2, Width and Height are the OUTER size of the block: they already include padding and border (only margins are added outside). To know how much room is left for the content INSIDE a box, subtract GetHorizontalFrameSize / GetVerticalFrameSize.</p>
 <p class="keys">Keys: +/- change sidebar width, q quit (try resizing)</p>
-<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full"><span style="color:#ff5f87;font-weight:bold">Responsive layout</span>                                                       
-<span style="color:#5fafff">╭──────────────────╮</span><span style="color:#5fafff">╭──────────────────────────────────────────────────╮</span>
-<span style="color:#5fafff">│</span> Inbox            <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span> This column takes whatever space is left.        <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span> Drafts           <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span> Sent             <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span> Resize the terminal: both panels follow.         <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span> Archive          <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span> Trash            <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">│</span>                  <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                  <span style="color:#5fafff">│</span>
-<span style="color:#5fafff">╰──────────────────╯</span><span style="color:#5fafff">╰──────────────────────────────────────────────────╯</span>
-<span style="opacity:.55">80×24 • +/- resize sidebar • q quit</span>                                     </pre></div>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full"><span style="color:#ff5f87;font-weight:bold">Responsive layout</span>                                                               
+<span style="color:#5fafff">╭──────────────────────╮</span><span style="color:#5fafff">╭──────────────────────────────────────────────────────╮</span>
+<span style="color:#5fafff">│</span> Inbox                <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span> This column is 56 cells wide, 52 of them for text.   <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span> Drafts               <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span> Sent                 <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span> Resize the terminal: both panels follow.             <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span> Archive              <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span> Trash                <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">│</span>                      <span style="color:#5fafff">│</span><span style="color:#5fafff">│</span>                                                      <span style="color:#5fafff">│</span>
+<span style="color:#5fafff">╰──────────────────────╯</span><span style="color:#5fafff">╰──────────────────────────────────────────────────────╯</span>
+<span style="opacity:.55">80×24 • +/- resize sidebar • q quit</span>                                             </pre></div>
 <p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
-<p class="chips"><span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.WindowSizeMsg</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip shapes" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip shapes" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip shapes" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Border">lipgloss.Border</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-RoundedBorder">lipgloss.RoundedBorder</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderForeground">lipgloss.BorderForeground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Padding">lipgloss.Padding</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Bold">lipgloss.Bold</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Faint">lipgloss.Faint</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Render">lipgloss.Render</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Height">lipgloss.Height</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetHorizontalFrameSize">lipgloss.GetHorizontalFrameSize</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetVerticalFrameSize">lipgloss.GetVerticalFrameSize</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Width">lipgloss.Width</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-JoinHorizontal">lipgloss.JoinHorizontal</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-JoinVertical">lipgloss.JoinVertical</a> <a class="chip shapes" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<p class="chips"><span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.WindowSizeMsg</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip shapes" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip shapes" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip shapes" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Border">lipgloss.Border</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-RoundedBorder">lipgloss.RoundedBorder</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderForeground">lipgloss.BorderForeground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Padding">lipgloss.Padding</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Bold">lipgloss.Bold</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Faint">lipgloss.Faint</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Render">lipgloss.Render</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Height">lipgloss.Height</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetHorizontalFrameSize">lipgloss.GetHorizontalFrameSize</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Width">lipgloss.Width</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-JoinHorizontal">lipgloss.JoinHorizontal</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-JoinVertical">lipgloss.JoinVertical</a> <a class="chip shapes" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
 <div class="exbuttons">
   <button class="exdownbtn" id="copybtn">copy code</button>
   <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
@@ -60,7 +66,7 @@ function toggleDarkMode() {
 <pre class="runbox">mkdir lipgloss_responsive &amp;&amp; cd lipgloss_responsive
 go mod init lipgloss_responsive
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2 charm.land/lipgloss/v2@v2.0.6
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -148,13 +154,16 @@ go run .</pre>
 84
 85
 86
-87</pre><pre class="code"><code><span class="c">// Lip Gloss example - responsive two-column layout</span>
+87
+88
+89</pre><pre class="code"><code><span class="c">// Lip Gloss example - responsive two-column layout</span>
 <span class="c">//</span>
 <span class="c">// Example complexity rating: [★★★☆] 3/4</span>
 <span class="c">//</span>
-<span class="c">// To make boxes fill the terminal you must subtract the &quot;frame&quot; (border +</span>
-<span class="c">// padding + margin) from the available space. GetHorizontalFrameSize and</span>
-<span class="c">// GetVerticalFrameSize give you exactly that number.</span>
+<span class="c">// In Lip Gloss v2, Width and Height are the OUTER size of the block: they</span>
+<span class="c">// already include padding and border (only margins are added outside).</span>
+<span class="c">// To know how much room is left for the content INSIDE a box, subtract</span>
+<span class="c">// GetHorizontalFrameSize / GetVerticalFrameSize.</span>
 <span class="c">//</span>
 <span class="c">// Keys: +/- change sidebar width, q quit (try resizing)</span>
 <span class="k">package</span> main
@@ -213,15 +222,16 @@ go run .</pre>
 	<span class="c">// Space left for the panels after header and footer lines.</span>
 	bodyHeight := m.height - lipgloss.<span class="f">Height</span>(top) - lipgloss.<span class="f">Height</span>(bottom)
 
-	<span class="c">// The frame (border+padding) is NOT part of Width/Height: subtract it.</span>
-	fw, fh := panel.<span class="f">GetHorizontalFrameSize</span>(), panel.<span class="f">GetVerticalFrameSize</span>()
+	<span class="c">// Width/Height include border+padding, so the panels can use the</span>
+	<span class="c">// terminal size directly. The frame size tells us the inner space.</span>
+	fw := panel.<span class="f">GetHorizontalFrameSize</span>()
 	leftW := m.width * m.sidebar / <span class="n">100</span>
 	rightW := m.width - leftW
 
 	items := []<span class="b">string</span>{<span class="s">&quot;Inbox&quot;</span>, <span class="s">&quot;Drafts&quot;</span>, <span class="s">&quot;Sent&quot;</span>, <span class="s">&quot;Archive&quot;</span>, <span class="s">&quot;Trash&quot;</span>}
-	left := panel.<span class="f">Width</span>(leftW - fw).<span class="f">Height</span>(bodyHeight - fh).<span class="f">Render</span>(strings.<span class="f">Join</span>(items, <span class="s">&quot;\n&quot;</span>))
-	right := panel.<span class="f">Width</span>(rightW - fw).<span class="f">Height</span>(bodyHeight - fh).
-		<span class="f">Render</span>(<span class="s">&quot;This column takes whatever space is left.\n\nResize the terminal: both panels follow.&quot;</span>)
+	left := panel.<span class="f">Width</span>(leftW).<span class="f">Height</span>(bodyHeight).<span class="f">Render</span>(strings.<span class="f">Join</span>(items, <span class="s">&quot;\n&quot;</span>))
+	inner := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;This column is %d cells wide, %d of them for text.\n\nResize the terminal: both panels follow.&quot;</span>, rightW, rightW-fw)
+	right := panel.<span class="f">Width</span>(rightW).<span class="f">Height</span>(bodyHeight).<span class="f">Render</span>(inner)
 
 	body := lipgloss.<span class="f">JoinHorizontal</span>(lipgloss.<span class="t">Top</span>, left, right)
 	v := tea.<span class="f">NewView</span>(lipgloss.<span class="f">JoinVertical</span>(lipgloss.<span class="t">Left</span>, top, body, bottom))
@@ -235,14 +245,15 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="lipgloss_place.html">← lipgloss_place</a><a href="../examples.html">all examples</a><a href="textinput_basic.html">textinput_basic →</a></div>
+<div class="exnav"><a href="lipgloss_canvas_print.html">← lipgloss_canvas_print</a><a href="../examples.html">all examples</a><a href="lipgloss_layers_mouse.html">lipgloss_layers_mouse →</a></div>
 <script type="text/plain" id="rawsrc">// Lip Gloss example - responsive two-column layout
 //
 // Example complexity rating: [★★★☆] 3/4
 //
-// To make boxes fill the terminal you must subtract the "frame" (border +
-// padding + margin) from the available space. GetHorizontalFrameSize and
-// GetVerticalFrameSize give you exactly that number.
+// In Lip Gloss v2, Width and Height are the OUTER size of the block: they
+// already include padding and border (only margins are added outside).
+// To know how much room is left for the content INSIDE a box, subtract
+// GetHorizontalFrameSize / GetVerticalFrameSize.
 //
 // Keys: +/- change sidebar width, q quit (try resizing)
 package main
@@ -301,15 +312,16 @@ func (m model) View() tea.View {
 	// Space left for the panels after header and footer lines.
 	bodyHeight := m.height - lipgloss.Height(top) - lipgloss.Height(bottom)
 
-	// The frame (border+padding) is NOT part of Width/Height: subtract it.
-	fw, fh := panel.GetHorizontalFrameSize(), panel.GetVerticalFrameSize()
+	// Width/Height include border+padding, so the panels can use the
+	// terminal size directly. The frame size tells us the inner space.
+	fw := panel.GetHorizontalFrameSize()
 	leftW := m.width * m.sidebar / 100
 	rightW := m.width - leftW
 
 	items := []string{"Inbox", "Drafts", "Sent", "Archive", "Trash"}
-	left := panel.Width(leftW - fw).Height(bodyHeight - fh).Render(strings.Join(items, "\n"))
-	right := panel.Width(rightW - fw).Height(bodyHeight - fh).
-		Render("This column takes whatever space is left.\n\nResize the terminal: both panels follow.")
+	left := panel.Width(leftW).Height(bodyHeight).Render(strings.Join(items, "\n"))
+	inner := fmt.Sprintf("This column is %d cells wide, %d of them for text.\n\nResize the terminal: both panels follow.", rightW, rightW-fw)
+	right := panel.Width(rightW).Height(bodyHeight).Render(inner)
 
 	body := lipgloss.JoinHorizontal(lipgloss.Top, left, right)
 	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Left, top, body, bottom))

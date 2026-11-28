@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - tea headless</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="tea_exec_editor.html">← tea_exec_editor</a><a href="../examples.html">all examples</a><a href="tea_keyboard_events.html">tea_keyboard_events →</a></div>
+<h1><span class="lib">Bubble Tea</span> · headless runs: scripted input, captured output <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">The same model can run without a real terminal: WithInput feeds keys from any io.Reader, WithOutput writes somewhere else, WithWindowSize fakes the size, WithoutRenderer prints plain output and WithoutSignals ignores ctrl+c. Useful for scripts, CI and &quot;--no-tui&quot; modes. OpenTTY reopens the terminal when stdin is a pipe.  Run: go run .   or   go run . -tty   (reads keys from /dev/tty)</p>
+
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">count=0 size=80x24 (j/k change, q quit)</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.WindowSizeMsg</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip core" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip core" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip core" href="../cheatsheet.html#fn-tea-OpenTTY">tea.OpenTTY</a> <a class="chip core" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithInput">tea.WithInput</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithOutput">tea.WithOutput</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithWindowSize">tea.WithWindowSize</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithoutRenderer">tea.WithoutRenderer</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithoutSignals">tea.WithoutSignals</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir tea_headless &amp;&amp; cd tea_headless
+go mod init tea_headless
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87</pre><pre class="code"><code><span class="c">// Bubble Tea example - headless runs: scripted input, captured output</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// The same model can run without a real terminal: WithInput feeds keys</span>
+<span class="c">// from any io.Reader, WithOutput writes somewhere else, WithWindowSize fakes</span>
+<span class="c">// the size, WithoutRenderer prints plain output and WithoutSignals ignores</span>
+<span class="c">// ctrl+c. Useful for scripts, CI and &quot;--no-tui&quot; modes. OpenTTY reopens the</span>
+<span class="c">// terminal when stdin is a pipe.</span>
+<span class="c">//</span>
+<span class="c">// Run: go run .   or   go run . -tty   (reads keys from /dev/tty)</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;bytes&quot;</span>
+	<span class="s">&quot;flag&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	count         <span class="b">int</span>
+	width, height <span class="b">int</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model { <span class="k">return</span> model{} }
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="b">nil</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">switch</span> msg := msg.(<span class="k">type</span>) {
+	<span class="k">case</span> tea.<span class="t">WindowSizeMsg</span>:
+		m.width, m.height = msg.<span class="t">Width</span>, msg.<span class="t">Height</span>
+	<span class="k">case</span> tea.<span class="t">KeyPressMsg</span>:
+		<span class="k">switch</span> msg.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;j&quot;</span>:
+			m.count++
+		<span class="k">case</span> <span class="s">&quot;k&quot;</span>:
+			m.count--
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		}
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	<span class="k">return</span> tea.<span class="f">NewView</span>(fmt.<span class="f">Sprintf</span>(<span class="s">&quot;count=%d size=%dx%d (j/k change, q quit)\n&quot;</span>, m.count, m.width, m.height))
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	useTTY := flag.<span class="f">Bool</span>(<span class="s">&quot;tty&quot;</span>, <span class="b">false</span>, <span class="s">&quot;read keys from the terminal even if stdin is piped&quot;</span>)
+	flag.<span class="f">Parse</span>()
+
+	<span class="k">if</span> *useTTY {
+		in, out, err := tea.<span class="f">OpenTTY</span>() <span class="c">// the controlling terminal, not stdin/stdout</span>
+		<span class="k">if</span> err != <span class="b">nil</span> {
+			fmt.<span class="f">Println</span>(<span class="s">&quot;no tty:&quot;</span>, err)
+			os.<span class="f">Exit</span>(<span class="n">1</span>)
+		}
+		<span class="k">defer</span> in.<span class="f">Close</span>()
+		<span class="k">defer</span> out.<span class="f">Close</span>()
+		<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>(), tea.<span class="f">WithInput</span>(in), tea.<span class="f">WithOutput</span>(out)).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+			fmt.<span class="f">Println</span>(err)
+		}
+		<span class="k">return</span>
+	}
+
+	<span class="k">var</span> out bytes.<span class="t">Buffer</span>
+	p := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>(),
+		tea.<span class="f">WithInput</span>(strings.<span class="f">NewReader</span>(<span class="s">&quot;jjjkjq&quot;</span>)), <span class="c">// the &quot;user&quot; presses these keys</span>
+		tea.<span class="f">WithOutput</span>(&amp;out),
+		tea.<span class="f">WithWindowSize</span>(<span class="n">40</span>, <span class="n">10</span>),
+		tea.<span class="f">WithoutRenderer</span>(), <span class="c">// no cursor tricks, just text</span>
+		tea.<span class="f">WithoutSignals</span>(),
+	)
+	final, err := p.<span class="f">Run</span>()
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;final model: %+v\n&quot;</span>, final.(model))
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;output buffer: %d bytes (without a renderer only tea.Println/Printf lines are written)\n&quot;</span>, out.<span class="f">Len</span>())
+}</code></pre></div>
+<div class="exnav"><a href="tea_exec_editor.html">← tea_exec_editor</a><a href="../examples.html">all examples</a><a href="tea_keyboard_events.html">tea_keyboard_events →</a></div>
+<script type="text/plain" id="rawsrc">// Bubble Tea example - headless runs: scripted input, captured output
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// The same model can run without a real terminal: WithInput feeds keys
+// from any io.Reader, WithOutput writes somewhere else, WithWindowSize fakes
+// the size, WithoutRenderer prints plain output and WithoutSignals ignores
+// ctrl+c. Useful for scripts, CI and "--no-tui" modes. OpenTTY reopens the
+// terminal when stdin is a pipe.
+//
+// Run: go run .   or   go run . -tty   (reads keys from /dev/tty)
+package main
+
+import (
+	"bytes"
+	"flag"
+	"fmt"
+	"os"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+type model struct {
+	count         int
+	width, height int
+}
+
+func initialModel() model { return model{} }
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width, m.height = msg.Width, msg.Height
+	case tea.KeyPressMsg:
+		switch msg.String() {
+		case "j":
+			m.count++
+		case "k":
+			m.count--
+		case "q":
+			return m, tea.Quit
+		}
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	return tea.NewView(fmt.Sprintf("count=%d size=%dx%d (j/k change, q quit)\n", m.count, m.width, m.height))
+}
+
+func main() {
+	useTTY := flag.Bool("tty", false, "read keys from the terminal even if stdin is piped")
+	flag.Parse()
+
+	if *useTTY {
+		in, out, err := tea.OpenTTY() // the controlling terminal, not stdin/stdout
+		if err != nil {
+			fmt.Println("no tty:", err)
+			os.Exit(1)
+		}
+		defer in.Close()
+		defer out.Close()
+		if _, err := tea.NewProgram(initialModel(), tea.WithInput(in), tea.WithOutput(out)).Run(); err != nil {
+			fmt.Println(err)
+		}
+		return
+	}
+
+	var out bytes.Buffer
+	p := tea.NewProgram(initialModel(),
+		tea.WithInput(strings.NewReader("jjjkjq")), // the "user" presses these keys
+		tea.WithOutput(&out),
+		tea.WithWindowSize(40, 10),
+		tea.WithoutRenderer(), // no cursor tricks, just text
+		tea.WithoutSignals(),
+	)
+	final, err := p.Run()
+	if err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("final model: %+v\n", final.(model))
+	fmt.Printf("output buffer: %d bytes (without a renderer only tea.Println/Printf lines are written)\n", out.Len())
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

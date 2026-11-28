@@ -7,35 +7,44 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example text">
-<div class="exnav"><a href="paginator_pages.html">← paginator_pages</a><a href="../examples.html">all examples</a><a href="list_custom_delegate.html">list_custom_delegate →</a></div>
+<div class="exnav"><a href="paginator_pages.html">← paginator_pages</a><a href="../examples.html">all examples</a><a href="table_keys_help.html">table_keys_help →</a></div>
 <h1><span class="lib">Bubbles</span> · interactive table <span class="difficulty">⭐⭐☆☆</span></h1>
 <p class="exdesc">bubbles/table is a scrollable table with a cursor (compare with the static lipgloss/table). Define Columns (title + width) and Rows ([]string), focus it, forward messages, read SelectedRow().</p>
 <p class="keys">Keys: ↑/↓ move, enter select, esc toggle focus, q quit</p>
 <div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full"><span style="color:#585858">┌────────────────────────────────────────────┐</span>
 <span style="color:#585858">│</span> <span style="font-weight:bold">Rank</span>  <span style="font-weight:bold">City        </span>  <span style="font-weight:bold">Country   </span>  <span style="font-weight:bold">Population</span> <span style="color:#585858">│</span>
 <span style="color:#585858">│</span><span style="color:#585858">──────</span><span style="color:#585858">──────────────</span><span style="color:#585858">────────────</span><span style="color:#585858">────────────</span><span style="color:#585858">│</span>
-<span style="color:#585858">│</span>                                            <span style="color:#585858">│</span>
+<span style="color:#585858">│</span> 1     Tokyo         Japan       37,274,000 <span style="color:#585858">│</span>
+<span style="color:#585858">│</span> 2     Delhi         India       32,065,760 <span style="color:#585858">│</span>
+<span style="color:#585858">│</span><span style="color:#ffffaf;background:#5f00ff"> 3     Shanghai      China       28,516,904 </span><span style="color:#585858">│</span>
+<span style="color:#585858">│</span> 4     Dhaka         Bangladesh  22,478,116 <span style="color:#585858">│</span>
+<span style="color:#585858">│</span> 5     São Paulo     Brazil      22,429,800 <span style="color:#585858">│</span>
+<span style="color:#585858">│</span> 6     Mexico City   Mexico      22,085,140 <span style="color:#585858">│</span>
 <span style="color:#585858">└────────────────────────────────────────────┘</span>
   Shanghai has 28,516,904 people</pre></div>
 <p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
-<p class="chips"><span class="chip type">table.Model</span> <span class="chip type">table.Column</span> <span class="chip type">table.Row</span> <a class="chip text" href="../cheatsheet.html#fn-table-New">table.New</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithColumns">table.WithColumns</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithRows">table.WithRows</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithFocused">table.WithFocused</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithHeight">table.WithHeight</a> <a class="chip text" href="../cheatsheet.html#fn-table-DefaultStyles">table.DefaultStyles</a> <span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip text" href="../cheatsheet.html#fn-table-Focused">table.Focused</a> <a class="chip text" href="../cheatsheet.html#fn-table-Blur">table.Blur</a> <a class="chip text" href="../cheatsheet.html#fn-table-Focus">table.Focus</a> <a class="chip text" href="../cheatsheet.html#fn-table-SelectedRow">table.SelectedRow</a> <a class="chip text" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <a class="chip text" href="../cheatsheet.html#fn-table-Update">table.Update</a> <span class="chip type">tea.View</span> <a class="chip text" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip text" href="../cheatsheet.html#fn-table-View">table.View</a> <a class="chip text" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-BorderStyle">lipgloss.BorderStyle</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-NormalBorder">lipgloss.NormalBorder</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-BorderForeground">lipgloss.BorderForeground</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-BorderBottom">lipgloss.BorderBottom</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Bold">lipgloss.Bold</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Background">lipgloss.Background</a> <a class="chip text" href="../cheatsheet.html#fn-table-SetStyles">table.SetStyles</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Render">lipgloss.Render</a> <a class="chip text" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<p class="chips"><span class="chip type">table.Model</span> <span class="chip type">table.Column</span> <span class="chip type">table.Row</span> <a class="chip text" href="../cheatsheet.html#fn-table-New">table.New</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithColumns">table.WithColumns</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithRows">table.WithRows</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithFocused">table.WithFocused</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithHeight">table.WithHeight</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithWidth">table.WithWidth</a> <a class="chip text" href="../cheatsheet.html#fn-table-DefaultStyles">table.DefaultStyles</a> <span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip text" href="../cheatsheet.html#fn-table-Focused">table.Focused</a> <a class="chip text" href="../cheatsheet.html#fn-table-Blur">table.Blur</a> <a class="chip text" href="../cheatsheet.html#fn-table-Focus">table.Focus</a> <a class="chip text" href="../cheatsheet.html#fn-table-SelectedRow">table.SelectedRow</a> <a class="chip text" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <a class="chip text" href="../cheatsheet.html#fn-table-Update">table.Update</a> <span class="chip type">tea.View</span> <a class="chip text" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip text" href="../cheatsheet.html#fn-table-View">table.View</a> <a class="chip text" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-BorderStyle">lipgloss.BorderStyle</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-NormalBorder">lipgloss.NormalBorder</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-BorderForeground">lipgloss.BorderForeground</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-BorderBottom">lipgloss.BorderBottom</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Bold">lipgloss.Bold</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Background">lipgloss.Background</a> <a class="chip text" href="../cheatsheet.html#fn-table-SetStyles">table.SetStyles</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Render">lipgloss.Render</a> <a class="chip text" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
 <div class="exbuttons">
   <button class="exdownbtn" id="copybtn">copy code</button>
   <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
@@ -44,7 +53,7 @@ function toggleDarkMode() {
 <pre class="runbox">mkdir table_interactive &amp;&amp; cd table_interactive
 go mod init table_interactive
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2 charm.land/lipgloss/v2@v2.0.6 charm.land/bubbles/v2@v2.2.2
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -143,7 +152,8 @@ go run .</pre>
 95
 96
 97
-98</pre><pre class="code"><code><span class="c">// Bubbles example - interactive table</span>
+98
+99</pre><pre class="code"><code><span class="c">// Bubbles example - interactive table</span>
 <span class="c">//</span>
 <span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
 <span class="c">//</span>
@@ -196,6 +206,7 @@ go run .</pre>
 		table.<span class="f">WithRows</span>(rows),
 		table.<span class="f">WithFocused</span>(<span class="b">true</span>),
 		table.<span class="f">WithHeight</span>(<span class="n">7</span>), <span class="c">// rows visible at once; the rest scrolls</span>
+		table.<span class="f">WithWidth</span>(<span class="n">44</span>), <span class="c">// REQUIRED in v2: with width 0 no rows are drawn (36 + 2 padding per column)</span>
 	)
 
 	s := table.<span class="f">DefaultStyles</span>()
@@ -241,7 +252,7 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="paginator_pages.html">← paginator_pages</a><a href="../examples.html">all examples</a><a href="list_custom_delegate.html">list_custom_delegate →</a></div>
+<div class="exnav"><a href="paginator_pages.html">← paginator_pages</a><a href="../examples.html">all examples</a><a href="table_keys_help.html">table_keys_help →</a></div>
 <script type="text/plain" id="rawsrc">// Bubbles example - interactive table
 //
 // Example complexity rating: [★★☆☆] 2/4
@@ -295,6 +306,7 @@ func initialModel() model {
 		table.WithRows(rows),
 		table.WithFocused(true),
 		table.WithHeight(7), // rows visible at once; the rest scrolls
+		table.WithWidth(44), // REQUIRED in v2: with width 0 no rows are drawn (36 + 2 padding per column)
 	)
 
 	s := table.DefaultStyles()

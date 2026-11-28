@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - cursor modes</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example textures">
+<div class="exnav"><a href="lipgloss_layers_mouse.html">← lipgloss_layers_mouse</a><a href="../examples.html">all examples</a><a href="textinput_basic.html">textinput_basic →</a></div>
+<h1><span class="lib">Bubbles</span> · the cursor component (blink, static, hidden) <span class="difficulty">⭐☆☆☆</span></h1>
+<p class="exdesc">cursor.Model is the virtual cursor used inside textinput and textarea. You rarely use it alone, but it shows how blinking works: SetMode and Focus return Cmds that start the blink loop, and every BlinkMsg must be forwarded to the cursor&#x27;s Update.</p>
+<p class="keys">Keys: m change mode, f toggle focus, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">cursor: [A]
+
+mode: blink • focused: true
+
+m mode • f focus • q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><a class="chip textures" href="../cheatsheet.html#fn-cursor-Mode">cursor.Mode</a> <span class="chip type">cursor.CursorBlink</span> <span class="chip type">cursor.CursorStatic</span> <span class="chip type">cursor.CursorHide</span> <span class="chip type">cursor.Model</span> <a class="chip textures" href="../cheatsheet.html#fn-cursor-New">cursor.New</a> <span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip textures" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip textures" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip textures" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip textures" href="../cheatsheet.html#fn-cursor-SetChar">cursor.SetChar</a> <a class="chip textures" href="../cheatsheet.html#fn-cursor-Focus">cursor.Focus</a> <a class="chip textures" href="../cheatsheet.html#fn-cursor-SetMode">cursor.SetMode</a> <a class="chip textures" href="../cheatsheet.html#fn-cursor-Blur">cursor.Blur</a> <a class="chip textures" href="../cheatsheet.html#fn-cursor-Update">cursor.Update</a> <a class="chip textures" href="../cheatsheet.html#fn-cursor-View">cursor.View</a> <a class="chip textures" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir cursor_modes &amp;&amp; cd cursor_modes
+go mod init cursor_modes
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69</pre><pre class="code"><code><span class="c">// Bubbles example - the cursor component (blink, static, hidden)</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★☆☆☆] 1/4</span>
+<span class="c">//</span>
+<span class="c">// cursor.Model is the virtual cursor used inside textinput and textarea.</span>
+<span class="c">// You rarely use it alone, but it shows how blinking works: SetMode and</span>
+<span class="c">// Focus return Cmds that start the blink loop, and every BlinkMsg must be</span>
+<span class="c">// forwarded to the cursor&#x27;s Update.</span>
+<span class="c">//</span>
+<span class="c">// Keys: m change mode, f toggle focus, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/cursor&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">var</span> modes = []cursor.<span class="t">Mode</span>{cursor.<span class="t">CursorBlink</span>, cursor.<span class="t">CursorStatic</span>, cursor.<span class="t">CursorHide</span>}
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	c       cursor.<span class="t">Model</span>
+	mode    <span class="b">int</span>
+	focused <span class="b">bool</span> <span class="c">// cursor.Model doesn&#x27;t expose focus, so we track it</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	c := cursor.<span class="f">New</span>()
+	c.<span class="f">SetChar</span>(<span class="s">&quot;A&quot;</span>) <span class="c">// the character the cursor sits on</span>
+	<span class="k">return</span> model{c: c, focused: <span class="b">true</span>}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> m.c.<span class="f">Focus</span>() }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">if</span> k, ok := msg.(tea.<span class="t">KeyPressMsg</span>); ok {
+		<span class="k">switch</span> k.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;m&quot;</span>:
+			m.mode = (m.mode + <span class="n">1</span>) % <span class="b">len</span>(modes)
+			<span class="k">return</span> m, m.c.<span class="f">SetMode</span>(<span class="f">modes</span>[m.mode])
+		<span class="k">case</span> <span class="s">&quot;f&quot;</span>:
+			m.focused = !m.focused
+			<span class="k">if</span> !m.focused {
+				m.c.<span class="f">Blur</span>()
+				<span class="k">return</span> m, <span class="b">nil</span>
+			}
+			<span class="k">return</span> m, m.c.<span class="f">Focus</span>()
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		}
+	}
+	<span class="k">var</span> cmd tea.<span class="t">Cmd</span>
+	m.c, cmd = m.c.<span class="f">Update</span>(msg) <span class="c">// keeps blinking</span>
+	<span class="k">return</span> m, cmd
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	<span class="k">return</span> tea.<span class="f">NewView</span>(fmt.<span class="f">Sprintf</span>(<span class="s">&quot;cursor: [%s]\n\nmode: %s • focused: %v\n\nm mode • f focus • q quit\n&quot;</span>,
+		m.c.<span class="f">View</span>(), m.c.<span class="f">Mode</span>(), m.focused))
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="lipgloss_layers_mouse.html">← lipgloss_layers_mouse</a><a href="../examples.html">all examples</a><a href="textinput_basic.html">textinput_basic →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - the cursor component (blink, static, hidden)
+//
+// Example complexity rating: [★☆☆☆] 1/4
+//
+// cursor.Model is the virtual cursor used inside textinput and textarea.
+// You rarely use it alone, but it shows how blinking works: SetMode and
+// Focus return Cmds that start the blink loop, and every BlinkMsg must be
+// forwarded to the cursor's Update.
+//
+// Keys: m change mode, f toggle focus, q quit
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"charm.land/bubbles/v2/cursor"
+	tea "charm.land/bubbletea/v2"
+)
+
+var modes = []cursor.Mode{cursor.CursorBlink, cursor.CursorStatic, cursor.CursorHide}
+
+type model struct {
+	c       cursor.Model
+	mode    int
+	focused bool // cursor.Model doesn't expose focus, so we track it
+}
+
+func initialModel() model {
+	c := cursor.New()
+	c.SetChar("A") // the character the cursor sits on
+	return model{c: c, focused: true}
+}
+
+func (m model) Init() tea.Cmd { return m.c.Focus() }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		switch k.String() {
+		case "m":
+			m.mode = (m.mode + 1) % len(modes)
+			return m, m.c.SetMode(modes[m.mode])
+		case "f":
+			m.focused = !m.focused
+			if !m.focused {
+				m.c.Blur()
+				return m, nil
+			}
+			return m, m.c.Focus()
+		case "q", "ctrl+c":
+			return m, tea.Quit
+		}
+	}
+	var cmd tea.Cmd
+	m.c, cmd = m.c.Update(msg) // keeps blinking
+	return m, cmd
+}
+
+func (m model) View() tea.View {
+	return tea.NewView(fmt.Sprintf("cursor: [%s]\n\nmode: %s • focused: %v\n\nm mode • f focus • q quit\n",
+		m.c.View(), m.c.Mode(), m.focused))
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

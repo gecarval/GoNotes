@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - tea keyboard events</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="tea_headless.html">← tea_headless</a><a href="../examples.html">all examples</a><a href="tea_program_send.html">tea_program_send →</a></div>
+<h1><span class="lib">Bubble Tea</span> · inspecting keys (codes, modifiers, releases) <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">msg.String() is enough most of the time, but tea.Key has the details: Code, Text, Mod (ctrl/alt/shift...), ShiftedCode and IsRepeat. Ask for KeyboardEnhancements in the View to also receive key RELEASES (tea.KeyReleaseMsg) on terminals that support the kitty protocol.</p>
+<p class="keys">Keys: press anything (hold keys, use modifiers), esc twice quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">keyboard enhancements: unknown
+
+press   &quot;a&quot;          text=&quot;a&quot;   code=97     mods=[] repeat=false
+press   &quot;A&quot;          text=&quot;A&quot;   code=65     mods=[] repeat=false
+press   &quot;enter&quot;      text=&quot;&quot;    code=13     mods=[] repeat=false
+press   &quot;ctrl+x&quot;     text=&quot;&quot;    code=120    mods=[ctrl] repeat=false
+
+esc esc quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">tea.Cmd</span> <a class="chip core" href="../cheatsheet.html#fn-tea-Key">tea.Key</a> <span class="chip type">tea.KeyMod</span> <span class="chip type">tea.ModCtrl</span> <span class="chip type">tea.ModAlt</span> <span class="chip type">tea.ModShift</span> <span class="chip type">tea.ModSuper</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyboardEnhancementsMsg</span> <span class="chip type">tea.KeyPressMsg</span> <span class="chip type">tea.KeyEscape</span> <a class="chip core" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.KeyReleaseMsg</span> <span class="chip type">tea.View</span> <a class="chip core" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip core" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Keystroke">tea.Keystroke</a> <a class="chip core" href="../cheatsheet.html#fn-tea-SupportsEventTypes">tea.SupportsEventTypes</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir tea_keyboard_events &amp;&amp; cd tea_keyboard_events
+go mod init tea_keyboard_events
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78</pre><pre class="code"><code><span class="c">// Bubble Tea example - inspecting keys (codes, modifiers, releases)</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// msg.String() is enough most of the time, but tea.Key has the details:</span>
+<span class="c">// Code, Text, Mod (ctrl/alt/shift...), ShiftedCode and IsRepeat.</span>
+<span class="c">// Ask for KeyboardEnhancements in the View to also receive key RELEASES</span>
+<span class="c">// (tea.KeyReleaseMsg) on terminals that support the kitty protocol.</span>
+<span class="c">//</span>
+<span class="c">// Keys: press anything (hold keys, use modifiers), esc twice quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	log      []<span class="b">string</span>
+	enhanced <span class="b">string</span>
+	escs     <span class="b">int</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model { <span class="k">return</span> model{enhanced: <span class="s">&quot;unknown&quot;</span>} }
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="b">nil</span> }
+
+<span class="k">func</span> <span class="f">describe</span>(kind <span class="b">string</span>, k tea.<span class="t">Key</span>) <span class="b">string</span> {
+	<span class="k">var</span> mods []<span class="b">string</span>
+	<span class="k">for</span> _, x := <span class="k">range</span> []<span class="k">struct</span> {
+		m    tea.<span class="t">KeyMod</span>
+		name <span class="b">string</span>
+	}{{tea.<span class="t">ModCtrl</span>, <span class="s">&quot;ctrl&quot;</span>}, {tea.<span class="t">ModAlt</span>, <span class="s">&quot;alt&quot;</span>}, {tea.<span class="t">ModShift</span>, <span class="s">&quot;shift&quot;</span>}, {tea.<span class="t">ModSuper</span>, <span class="s">&quot;super&quot;</span>}} {
+		<span class="k">if</span> k.<span class="t">Mod</span>.<span class="f">Contains</span>(x.m) {
+			mods = <span class="b">append</span>(mods, x.name)
+		}
+	}
+	<span class="k">return</span> fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%-7s %-12q text=%-5q code=%-6d mods=[%s] repeat=%v&quot;</span>,
+		kind, k.<span class="f">Keystroke</span>(), k.<span class="t">Text</span>, k.<span class="t">Code</span>, strings.<span class="f">Join</span>(mods, <span class="s">&quot;,&quot;</span>), k.<span class="t">IsRepeat</span>)
+}
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">switch</span> msg := msg.(<span class="k">type</span>) {
+	<span class="k">case</span> tea.<span class="t">KeyboardEnhancementsMsg</span>:
+		m.enhanced = fmt.<span class="f">Sprintf</span>(<span class="s">&quot;event types: %v&quot;</span>, msg.<span class="f">SupportsEventTypes</span>())
+	<span class="k">case</span> tea.<span class="t">KeyPressMsg</span>:
+		<span class="k">if</span> msg.<span class="t">Code</span> == tea.<span class="t">KeyEscape</span> {
+			<span class="k">if</span> m.escs++; m.escs == <span class="n">2</span> {
+				<span class="k">return</span> m, tea.<span class="t">Quit</span>
+			}
+		} <span class="k">else</span> {
+			m.escs = <span class="n">0</span>
+		}
+		m.log = <span class="b">append</span>(m.log, <span class="f">describe</span>(<span class="s">&quot;press&quot;</span>, msg.<span class="f">Key</span>()))
+	<span class="k">case</span> tea.<span class="t">KeyReleaseMsg</span>:
+		m.log = <span class="b">append</span>(m.log, <span class="f">describe</span>(<span class="s">&quot;release&quot;</span>, msg.<span class="f">Key</span>()))
+	}
+	<span class="k">if</span> <span class="b">len</span>(m.log) &gt; <span class="n">12</span> {
+		m.log = m.<span class="f">log</span>[<span class="b">len</span>(m.log)-<span class="n">12</span>:]
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	v := tea.<span class="f">NewView</span>(<span class="s">&quot;keyboard enhancements: &quot;</span> + m.enhanced + <span class="s">&quot;\n\n&quot;</span> + strings.<span class="f">Join</span>(m.log, <span class="s">&quot;\n&quot;</span>) + <span class="s">&quot;\n\nesc esc quit\n&quot;</span>)
+	v.<span class="t">KeyboardEnhancements</span>.<span class="t">ReportEventTypes</span> = <span class="b">true</span> <span class="c">// ask for release + repeat events</span>
+	<span class="k">return</span> v
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="tea_headless.html">← tea_headless</a><a href="../examples.html">all examples</a><a href="tea_program_send.html">tea_program_send →</a></div>
+<script type="text/plain" id="rawsrc">// Bubble Tea example - inspecting keys (codes, modifiers, releases)
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// msg.String() is enough most of the time, but tea.Key has the details:
+// Code, Text, Mod (ctrl/alt/shift...), ShiftedCode and IsRepeat.
+// Ask for KeyboardEnhancements in the View to also receive key RELEASES
+// (tea.KeyReleaseMsg) on terminals that support the kitty protocol.
+//
+// Keys: press anything (hold keys, use modifiers), esc twice quit
+package main
+
+import (
+	"fmt"
+	"os"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+type model struct {
+	log      []string
+	enhanced string
+	escs     int
+}
+
+func initialModel() model { return model{enhanced: "unknown"} }
+
+func (m model) Init() tea.Cmd { return nil }
+
+func describe(kind string, k tea.Key) string {
+	var mods []string
+	for _, x := range []struct {
+		m    tea.KeyMod
+		name string
+	}{{tea.ModCtrl, "ctrl"}, {tea.ModAlt, "alt"}, {tea.ModShift, "shift"}, {tea.ModSuper, "super"}} {
+		if k.Mod.Contains(x.m) {
+			mods = append(mods, x.name)
+		}
+	}
+	return fmt.Sprintf("%-7s %-12q text=%-5q code=%-6d mods=[%s] repeat=%v",
+		kind, k.Keystroke(), k.Text, k.Code, strings.Join(mods, ","), k.IsRepeat)
+}
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyboardEnhancementsMsg:
+		m.enhanced = fmt.Sprintf("event types: %v", msg.SupportsEventTypes())
+	case tea.KeyPressMsg:
+		if msg.Code == tea.KeyEscape {
+			if m.escs++; m.escs == 2 {
+				return m, tea.Quit
+			}
+		} else {
+			m.escs = 0
+		}
+		m.log = append(m.log, describe("press", msg.Key()))
+	case tea.KeyReleaseMsg:
+		m.log = append(m.log, describe("release", msg.Key()))
+	}
+	if len(m.log) > 12 {
+		m.log = m.log[len(m.log)-12:]
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	v := tea.NewView("keyboard enhancements: " + m.enhanced + "\n\n" + strings.Join(m.log, "\n") + "\n\nesc esc quit\n")
+	v.KeyboardEnhancements.ReportEventTypes = true // ask for release + repeat events
+	return v
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example models">
-<div class="exnav"><a href="list_custom_delegate.html">← list_custom_delegate</a><a href="../examples.html">all examples</a><a href="viewport_pager.html">viewport_pager →</a></div>
+<div class="exnav"><a href="key_dynamic_bindings.html">← key_dynamic_bindings</a><a href="../examples.html">all examples</a><a href="key_help_extras.html">key_help_extras →</a></div>
 <h1><span class="lib">Bubbles</span> · key bindings and the help view <span class="difficulty">⭐⭐☆☆</span></h1>
 <p class="exdesc">key.Binding describes a key ONCE: which keys trigger it and its help text. key.Matches tests a key press against it. help.Model renders the bindings from any type with ShortHelp() and FullHelp() methods.</p>
 <p class="keys">Keys: arrows move, ? toggle full help, q quit</p>
@@ -44,7 +48,7 @@ function toggleDarkMode() {
 <pre class="runbox">mkdir key_help &amp;&amp; cd key_help
 go mod init key_help
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2 charm.land/bubbles/v2@v2.2.2
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -217,7 +221,7 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="list_custom_delegate.html">← list_custom_delegate</a><a href="../examples.html">all examples</a><a href="viewport_pager.html">viewport_pager →</a></div>
+<div class="exnav"><a href="key_dynamic_bindings.html">← key_dynamic_bindings</a><a href="../examples.html">all examples</a><a href="key_help_extras.html">key_help_extras →</a></div>
 <script type="text/plain" id="rawsrc">// Bubbles example - key bindings and the help view
 //
 // Example complexity rating: [★★☆☆] 2/4

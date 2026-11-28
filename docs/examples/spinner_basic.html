@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example audio">
-<div class="exnav"><a href="viewport_pager.html">← viewport_pager</a><a href="../examples.html">all examples</a><a href="progress_bar.html">progress_bar →</a></div>
+<div class="exnav"><a href="progress_static.html">← progress_static</a><a href="../examples.html">all examples</a><a href="progress_bar.html">progress_bar →</a></div>
 <h1><span class="lib">Bubbles</span> · spinner while work runs in the background <span class="difficulty">⭐☆☆☆</span></h1>
 <p class="exdesc">A spinner animates by sending itself spinner.TickMsg. Start it from Init with m.spinner.Tick and keep forwarding TickMsg to its Update. tea.Batch starts the spinner AND the real work at the same time.</p>
 <p class="keys">Keys: s change spinner, q quit</p>
@@ -41,7 +45,7 @@ s change spinner • q quit</pre></div>
 <pre class="runbox">mkdir spinner_basic &amp;&amp; cd spinner_basic
 go mod init spinner_basic
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2 charm.land/lipgloss/v2@v2.0.6 charm.land/bubbles/v2@v2.2.2
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -210,7 +214,7 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="viewport_pager.html">← viewport_pager</a><a href="../examples.html">all examples</a><a href="progress_bar.html">progress_bar →</a></div>
+<div class="exnav"><a href="progress_static.html">← progress_static</a><a href="../examples.html">all examples</a><a href="progress_bar.html">progress_bar →</a></div>
 <script type="text/plain" id="rawsrc">// Bubbles example - spinner while work runs in the background
 //
 // Example complexity rating: [★☆☆☆] 1/4

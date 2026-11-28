@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - key dynamic bindings</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example models">
+<div class="exnav"><a href="list_advanced.html">← list_advanced</a><a href="../examples.html">all examples</a><a href="key_help.html">key_help →</a></div>
+<h1><span class="lib">Bubbles</span> · enabling, disabling and rebinding keys at runtime <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">A disabled key.Binding never matches and disappears from the help view, so the help always shows only what works right now. SetKeys/SetHelp rebind a key while the program runs. help styles and separators are plain fields on help.Model.</p>
+<p class="keys">Keys: p play/pause, s stop, n next, v toggle vim keys, ? help, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">▶ playing track 1   (next keys: [n])
+
+<span style="color:#626262">p</span> <span style="color:#4a4a4a">pause</span><span style="color:#3c3c3c">    </span><span style="color:#626262">v</span> <span style="color:#4a4a4a">vim keys</span>
+<span style="color:#626262">s</span> <span style="color:#4a4a4a">stop</span> <span style="color:#3c3c3c">    </span><span style="color:#626262">?</span> <span style="color:#4a4a4a">more</span>    
+<span style="color:#626262">n</span> <span style="color:#4a4a4a">next</span> <span style="color:#3c3c3c">    </span><span style="color:#626262">q</span> <span style="color:#4a4a4a">quit</span>    </pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">key.Binding</span> <span class="chip type">help.Model</span> <a class="chip models" href="../cheatsheet.html#fn-key-NewBinding">key.NewBinding</a> <a class="chip models" href="../cheatsheet.html#fn-key-WithKeys">key.WithKeys</a> <a class="chip models" href="../cheatsheet.html#fn-key-WithHelp">key.WithHelp</a> <a class="chip models" href="../cheatsheet.html#fn-key-WithDisabled">key.WithDisabled</a> <a class="chip models" href="../cheatsheet.html#fn-help-New">help.New</a> <span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip models" href="../cheatsheet.html#fn-key-Matches">key.Matches</a> <span class="chip type">help.ShowAll</span> <a class="chip models" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip models" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip models" href="../cheatsheet.html#fn-help-View">help.View</a> <a class="chip models" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip models" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip models" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip models" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip models" href="../cheatsheet.html#fn-lipgloss-Bold">lipgloss.Bold</a> <a class="chip models" href="../cheatsheet.html#fn-key-SetKeys">key.SetKeys</a> <a class="chip models" href="../cheatsheet.html#fn-key-SetHelp">key.SetHelp</a> <a class="chip models" href="../cheatsheet.html#fn-key-SetEnabled">key.SetEnabled</a> <a class="chip models" href="../cheatsheet.html#fn-key-Keys">key.Keys</a> <a class="chip models" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir key_dynamic_bindings &amp;&amp; cd key_dynamic_bindings
+go mod init key_dynamic_bindings
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106</pre><pre class="code"><code><span class="c">// Bubbles example - enabling, disabling and rebinding keys at runtime</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// A disabled key.Binding never matches and disappears from the help view,</span>
+<span class="c">// so the help always shows only what works right now. SetKeys/SetHelp</span>
+<span class="c">// rebind a key while the program runs. help styles and separators are</span>
+<span class="c">// plain fields on help.Model.</span>
+<span class="c">//</span>
+<span class="c">// Keys: p play/pause, s stop, n next, v toggle vim keys, ? help, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/help&quot;</span>
+	<span class="s">&quot;charm.land/bubbles/v2/key&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+)
+
+<span class="k">type</span> keyMap <span class="k">struct</span>{ Play, Stop, Next, Vim, Help, Quit key.<span class="t">Binding</span> }
+
+<span class="k">func</span> (k keyMap) <span class="f">ShortHelp</span>() []key.<span class="t">Binding</span> { <span class="k">return</span> []key.<span class="t">Binding</span>{k.<span class="t">Play</span>, k.<span class="t">Stop</span>, k.<span class="t">Next</span>, k.<span class="t">Help</span>} }
+<span class="k">func</span> (k keyMap) <span class="f">FullHelp</span>() [][]key.<span class="t">Binding</span> {
+	<span class="k">return</span> [][]key.<span class="t">Binding</span>{{k.<span class="t">Play</span>, k.<span class="t">Stop</span>, k.<span class="t">Next</span>}, {k.<span class="t">Vim</span>, k.<span class="t">Help</span>, k.<span class="t">Quit</span>}}
+}
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	keys    keyMap
+	help    help.<span class="t">Model</span>
+	playing <span class="b">bool</span>
+	track   <span class="b">int</span>
+	vim     <span class="b">bool</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	k := keyMap{
+		Play: key.<span class="f">NewBinding</span>(key.<span class="f">WithKeys</span>(<span class="s">&quot;p&quot;</span>), key.<span class="f">WithHelp</span>(<span class="s">&quot;p&quot;</span>, <span class="s">&quot;play&quot;</span>)),
+		Stop: key.<span class="f">NewBinding</span>(key.<span class="f">WithKeys</span>(<span class="s">&quot;s&quot;</span>), key.<span class="f">WithHelp</span>(<span class="s">&quot;s&quot;</span>, <span class="s">&quot;stop&quot;</span>), key.<span class="f">WithDisabled</span>()), <span class="c">// nothing to stop yet</span>
+		Next: key.<span class="f">NewBinding</span>(key.<span class="f">WithKeys</span>(<span class="s">&quot;n&quot;</span>), key.<span class="f">WithHelp</span>(<span class="s">&quot;n&quot;</span>, <span class="s">&quot;next&quot;</span>)),
+		Vim:  key.<span class="f">NewBinding</span>(key.<span class="f">WithKeys</span>(<span class="s">&quot;v&quot;</span>), key.<span class="f">WithHelp</span>(<span class="s">&quot;v&quot;</span>, <span class="s">&quot;vim keys&quot;</span>)),
+		Help: key.<span class="f">NewBinding</span>(key.<span class="f">WithKeys</span>(<span class="s">&quot;?&quot;</span>), key.<span class="f">WithHelp</span>(<span class="s">&quot;?&quot;</span>, <span class="s">&quot;more&quot;</span>)),
+		Quit: key.<span class="f">NewBinding</span>(key.<span class="f">WithKeys</span>(<span class="s">&quot;q&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>), key.<span class="f">WithHelp</span>(<span class="s">&quot;q&quot;</span>, <span class="s">&quot;quit&quot;</span>)),
+	}
+	h := help.<span class="f">New</span>()
+	h.<span class="t">ShortSeparator</span> = <span class="s">&quot;  ·  &quot;</span>
+	h.<span class="t">Styles</span>.<span class="t">ShortKey</span> = lipgloss.<span class="f">NewStyle</span>().<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#5AA7DE&quot;</span>)).<span class="f">Bold</span>(<span class="b">true</span>)
+	<span class="k">return</span> model{keys: k, help: h, track: <span class="n">1</span>}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="b">nil</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	k, ok := msg.(tea.<span class="t">KeyPressMsg</span>)
+	<span class="k">if</span> !ok {
+		<span class="k">return</span> m, <span class="b">nil</span>
+	}
+	<span class="k">switch</span> {
+	<span class="k">case</span> key.<span class="f">Matches</span>(k, m.keys.<span class="t">Play</span>):
+		m.playing = !m.playing
+	<span class="k">case</span> key.<span class="f">Matches</span>(k, m.keys.<span class="t">Stop</span>):
+		m.playing = <span class="b">false</span>
+		m.track = <span class="n">1</span>
+	<span class="k">case</span> key.<span class="f">Matches</span>(k, m.keys.<span class="t">Next</span>):
+		m.track++
+	<span class="k">case</span> key.<span class="f">Matches</span>(k, m.keys.<span class="t">Vim</span>):
+		m.vim = !m.vim
+		<span class="k">if</span> m.vim { <span class="c">// rebind &quot;next&quot; to l</span>
+			m.keys.<span class="t">Next</span>.<span class="f">SetKeys</span>(<span class="s">&quot;l&quot;</span>)
+			m.keys.<span class="t">Next</span>.<span class="f">SetHelp</span>(<span class="s">&quot;l&quot;</span>, <span class="s">&quot;next&quot;</span>)
+		} <span class="k">else</span> {
+			m.keys.<span class="t">Next</span>.<span class="f">SetKeys</span>(<span class="s">&quot;n&quot;</span>)
+			m.keys.<span class="t">Next</span>.<span class="f">SetHelp</span>(<span class="s">&quot;n&quot;</span>, <span class="s">&quot;next&quot;</span>)
+		}
+	<span class="k">case</span> key.<span class="f">Matches</span>(k, m.keys.<span class="t">Help</span>):
+		m.help.<span class="t">ShowAll</span> = !m.help.<span class="t">ShowAll</span>
+	<span class="k">case</span> key.<span class="f">Matches</span>(k, m.keys.<span class="t">Quit</span>):
+		<span class="k">return</span> m, tea.<span class="t">Quit</span>
+	}
+	<span class="c">// Bindings follow the state: Stop only works while playing.</span>
+	m.keys.<span class="t">Stop</span>.<span class="f">SetEnabled</span>(m.playing)
+	<span class="k">if</span> m.playing {
+		m.keys.<span class="t">Play</span>.<span class="f">SetHelp</span>(<span class="s">&quot;p&quot;</span>, <span class="s">&quot;pause&quot;</span>)
+	} <span class="k">else</span> {
+		m.keys.<span class="t">Play</span>.<span class="f">SetHelp</span>(<span class="s">&quot;p&quot;</span>, <span class="s">&quot;play&quot;</span>)
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	state := <span class="s">&quot;⏸ paused&quot;</span>
+	<span class="k">if</span> m.playing {
+		state = <span class="s">&quot;▶ playing&quot;</span>
+	}
+	s := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%s track %d   (next keys: %v)\n\n&quot;</span>, state, m.track, m.keys.<span class="t">Next</span>.<span class="f">Keys</span>())
+	<span class="k">return</span> tea.<span class="f">NewView</span>(s + m.help.<span class="f">View</span>(m.keys) + <span class="s">&quot;\n&quot;</span>)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="list_advanced.html">← list_advanced</a><a href="../examples.html">all examples</a><a href="key_help.html">key_help →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - enabling, disabling and rebinding keys at runtime
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// A disabled key.Binding never matches and disappears from the help view,
+// so the help always shows only what works right now. SetKeys/SetHelp
+// rebind a key while the program runs. help styles and separators are
+// plain fields on help.Model.
+//
+// Keys: p play/pause, s stop, n next, v toggle vim keys, ? help, q quit
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+)
+
+type keyMap struct{ Play, Stop, Next, Vim, Help, Quit key.Binding }
+
+func (k keyMap) ShortHelp() []key.Binding { return []key.Binding{k.Play, k.Stop, k.Next, k.Help} }
+func (k keyMap) FullHelp() [][]key.Binding {
+	return [][]key.Binding{{k.Play, k.Stop, k.Next}, {k.Vim, k.Help, k.Quit}}
+}
+
+type model struct {
+	keys    keyMap
+	help    help.Model
+	playing bool
+	track   int
+	vim     bool
+}
+
+func initialModel() model {
+	k := keyMap{
+		Play: key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "play")),
+		Stop: key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "stop"), key.WithDisabled()), // nothing to stop yet
+		Next: key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "next")),
+		Vim:  key.NewBinding(key.WithKeys("v"), key.WithHelp("v", "vim keys")),
+		Help: key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "more")),
+		Quit: key.NewBinding(key.WithKeys("q", "ctrl+c"), key.WithHelp("q", "quit")),
+	}
+	h := help.New()
+	h.ShortSeparator = "  ·  "
+	h.Styles.ShortKey = lipgloss.NewStyle().Foreground(lipgloss.Color("#5AA7DE")).Bold(true)
+	return model{keys: k, help: h, track: 1}
+}
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	k, ok := msg.(tea.KeyPressMsg)
+	if !ok {
+		return m, nil
+	}
+	switch {
+	case key.Matches(k, m.keys.Play):
+		m.playing = !m.playing
+	case key.Matches(k, m.keys.Stop):
+		m.playing = false
+		m.track = 1
+	case key.Matches(k, m.keys.Next):
+		m.track++
+	case key.Matches(k, m.keys.Vim):
+		m.vim = !m.vim
+		if m.vim { // rebind "next" to l
+			m.keys.Next.SetKeys("l")
+			m.keys.Next.SetHelp("l", "next")
+		} else {
+			m.keys.Next.SetKeys("n")
+			m.keys.Next.SetHelp("n", "next")
+		}
+	case key.Matches(k, m.keys.Help):
+		m.help.ShowAll = !m.help.ShowAll
+	case key.Matches(k, m.keys.Quit):
+		return m, tea.Quit
+	}
+	// Bindings follow the state: Stop only works while playing.
+	m.keys.Stop.SetEnabled(m.playing)
+	if m.playing {
+		m.keys.Play.SetHelp("p", "pause")
+	} else {
+		m.keys.Play.SetHelp("p", "play")
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	state := "⏸ paused"
+	if m.playing {
+		state = "▶ playing"
+	}
+	s := fmt.Sprintf("%s track %d   (next keys: %v)\n\n", state, m.track, m.keys.Next.Keys())
+	return tea.NewView(s + m.help.View(m.keys) + "\n")
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

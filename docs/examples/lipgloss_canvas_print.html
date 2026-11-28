@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - lipgloss canvas print</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example shapes">
+<div class="exnav"><a href="lipgloss_adaptive_tea.html">← lipgloss_adaptive_tea</a><a href="../examples.html">all examples</a><a href="lipgloss_responsive.html">lipgloss_responsive →</a></div>
+<h1><span class="lib">Lip Gloss</span> · canvas, layer tree and the print helpers <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">A Canvas is a fixed grid of cells you compose layers onto (a Compositor, a Layer or any uv.Drawable) and then Render. Layers form a tree: read their position back with GetX/GetY/GetZ. The Print/Sprint/Fprint family works like fmt but downsamples colors for the output, and WrapWriter keeps styles intact across newlines.</p>
+
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full"><span style="color:#5aa7de">╭────────────╮</span>
+<span style="color:#5aa7de">│</span> back layer <span style="color:#5aa7de">│</span>          <span style="color:#6fbf73">╭─────────────╮</span>
+<span style="color:#5aa7de">│</span>       <span style="color:#e0707e">╭───────╮</span>       <span style="color:#6fbf73">│</span> added later <span style="color:#6fbf73">│</span>
+<span style="color:#5aa7de">│</span>       <span style="color:#e0707e">│</span> front <span style="color:#e0707e">│</span>       <span style="color:#6fbf73">╰─────────────╯</span>
+<span style="color:#5aa7de">│</span>       <span style="color:#e0707e">╰───────╯</span>
+<span style="color:#5aa7de">╰────────────╯</span>
+
+front: x=8 y=2 z=2 id=&quot;front&quot; size=9x3 • tree max z=2
+group child &quot;back&quot;: content is 14 cells wide
+compositor bounds (0,0)-(39,6) • canvas 40x7 bounds (0,0)-(40,7) • cell(0,0)=&quot;╭&quot; • width method ansi.Method
+resized + cleared
+
+
+<span style="color:#d9a74a">Sprint</span> returns a string • <span style="color:#d9a74a">Sprintf</span> • <span style="color:#d9a74a">Sprintln</span>
+<span style="color:#d9a74a">Fprint</span> <span style="color:#d9a74a">Fprintf</span> <span style="color:#d9a74a">Fprintln</span>
+pen style empty after write: true, link: &quot;&quot;
+<span style="color:#a77de0">one style</span>     
+<span style="color:#a77de0">over two lines</span>
+RGBColor RGBA = 255 128 0 255 • NoColor alpha = 255</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-EnableLegacyWindowsANSI">lipgloss.EnableLegacyWindowsANSI</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Border">lipgloss.Border</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-RoundedBorder">lipgloss.RoundedBorder</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderForeground">lipgloss.BorderForeground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Padding">lipgloss.Padding</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Render">lipgloss.Render</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-NewLayer">lipgloss.NewLayer</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-ID">lipgloss.ID</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-X">lipgloss.X</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Y">lipgloss.Y</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Z">lipgloss.Z</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-AddLayers">lipgloss.AddLayers</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-NewCompositor">lipgloss.NewCompositor</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Refresh">lipgloss.Refresh</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-NewCanvas">lipgloss.NewCanvas</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Compose">lipgloss.Compose</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Println">lipgloss.Println</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetLayer">lipgloss.GetLayer</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetX">lipgloss.GetX</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetY">lipgloss.GetY</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetZ">lipgloss.GetZ</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetID">lipgloss.GetID</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Width">lipgloss.Width</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Height">lipgloss.Height</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-MaxZ">lipgloss.MaxZ</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-GetContent">lipgloss.GetContent</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Bounds">lipgloss.Bounds</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-CellAt">lipgloss.CellAt</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-WidthMethod">lipgloss.WidthMethod</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Resize">lipgloss.Resize</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Clear">lipgloss.Clear</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Sprint">lipgloss.Sprint</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Sprintf">lipgloss.Sprintf</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Sprintln">lipgloss.Sprintln</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Print">lipgloss.Print</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Fprint">lipgloss.Fprint</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Fprintf">lipgloss.Fprintf</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Fprintln">lipgloss.Fprintln</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-NewWrapWriter">lipgloss.NewWrapWriter</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Style">lipgloss.Style</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Link">lipgloss.Link</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Close">lipgloss.Close</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-RGBA">lipgloss.RGBA</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir lipgloss_canvas_print &amp;&amp; cd lipgloss_canvas_print
+go mod init lipgloss_canvas_print
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76</pre><pre class="code"><code><span class="c">// Lip Gloss example - canvas, layer tree and the print helpers</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// A Canvas is a fixed grid of cells you compose layers onto (a Compositor,</span>
+<span class="c">// a Layer or any uv.Drawable) and then Render. Layers form a tree: read</span>
+<span class="c">// their position back with GetX/GetY/GetZ. The Print/Sprint/Fprint family</span>
+<span class="c">// works like fmt but downsamples colors for the output, and WrapWriter keeps</span>
+<span class="c">// styles intact across newlines.</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;bytes&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	lipgloss.<span class="f">EnableLegacyWindowsANSI</span>(os.<span class="t">Stdout</span>) <span class="c">// no-op outside old Windows consoles</span>
+
+	box := <span class="k">func</span>(text, color <span class="b">string</span>) <span class="b">string</span> {
+		<span class="k">return</span> lipgloss.<span class="f">NewStyle</span>().<span class="f">Border</span>(lipgloss.<span class="f">RoundedBorder</span>()).
+			<span class="f">BorderForeground</span>(lipgloss.<span class="f">Color</span>(color)).<span class="f">Padding</span>(<span class="n">0</span>, <span class="n">1</span>).<span class="f">Render</span>(text)
+	}
+	back := lipgloss.<span class="f">NewLayer</span>(<span class="f">box</span>(<span class="s">&quot;back layer\n\n\n&quot;</span>, <span class="s">&quot;#5AA7DE&quot;</span>)).<span class="f">ID</span>(<span class="s">&quot;back&quot;</span>)
+	front := lipgloss.<span class="f">NewLayer</span>(<span class="f">box</span>(<span class="s">&quot;front&quot;</span>, <span class="s">&quot;#E0707E&quot;</span>)).<span class="f">ID</span>(<span class="s">&quot;front&quot;</span>).<span class="f">X</span>(<span class="n">8</span>).<span class="f">Y</span>(<span class="n">2</span>).<span class="f">Z</span>(<span class="n">2</span>)
+	group := lipgloss.<span class="f">NewLayer</span>(<span class="s">&quot;&quot;</span>, back).<span class="f">AddLayers</span>(front) <span class="c">// a parent with two children</span>
+
+	comp := lipgloss.<span class="f">NewCompositor</span>(group)
+	extra := lipgloss.<span class="f">NewLayer</span>(<span class="f">box</span>(<span class="s">&quot;added later&quot;</span>, <span class="s">&quot;#6FBF73&quot;</span>)).<span class="f">ID</span>(<span class="s">&quot;extra&quot;</span>).<span class="f">X</span>(<span class="n">24</span>).<span class="f">Y</span>(<span class="n">1</span>).<span class="f">Z</span>(<span class="n">1</span>)
+	comp.<span class="f">AddLayers</span>(extra)
+	comp.<span class="f">Refresh</span>() <span class="c">// re-flatten after changing the tree</span>
+
+	canvas := lipgloss.<span class="f">NewCanvas</span>(<span class="n">40</span>, <span class="n">7</span>)
+	canvas.<span class="f">Compose</span>(comp)
+	lipgloss.<span class="f">Println</span>(canvas.<span class="f">Render</span>())
+
+	f := comp.<span class="f">GetLayer</span>(<span class="s">&quot;front&quot;</span>)
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;front: x=%d y=%d z=%d id=%q size=%dx%d • tree max z=%d\n&quot;</span>,
+		f.<span class="f">GetX</span>(), f.<span class="f">GetY</span>(), f.<span class="f">GetZ</span>(), f.<span class="f">GetID</span>(), f.<span class="f">Width</span>(), f.<span class="f">Height</span>(), group.<span class="f">MaxZ</span>())
+	back2 := group.<span class="f">GetLayer</span>(<span class="s">&quot;back&quot;</span>)
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;group child %q: content is %d cells wide\n&quot;</span>, back2.<span class="f">GetID</span>(), lipgloss.<span class="f">Width</span>(back2.<span class="f">GetContent</span>()))
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;compositor bounds %v • canvas %dx%d bounds %v • cell(0,0)=%q • width method %T\n&quot;</span>,
+		comp.<span class="f">Bounds</span>(), canvas.<span class="f">Width</span>(), canvas.<span class="f">Height</span>(), canvas.<span class="f">Bounds</span>(), canvas.<span class="f">CellAt</span>(<span class="n">0</span>, <span class="n">0</span>).<span class="t">Content</span>, canvas.<span class="f">WidthMethod</span>())
+
+	canvas.<span class="f">Resize</span>(<span class="n">20</span>, <span class="n">3</span>)
+	canvas.<span class="f">Clear</span>()
+	canvas.<span class="f">Compose</span>(lipgloss.<span class="f">NewLayer</span>(<span class="s">&quot;resized + cleared&quot;</span>))
+	lipgloss.<span class="f">Println</span>(canvas.<span class="f">Render</span>())
+
+	<span class="c">// fmt-like helpers.</span>
+	hot := lipgloss.<span class="f">NewStyle</span>().<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#D9A74A&quot;</span>))
+	s := lipgloss.<span class="f">Sprint</span>(hot.<span class="f">Render</span>(<span class="s">&quot;Sprint&quot;</span>), <span class="s">&quot; returns a string&quot;</span>)
+	s += lipgloss.<span class="f">Sprintf</span>(<span class="s">&quot; • %s&quot;</span>, hot.<span class="f">Render</span>(<span class="s">&quot;Sprintf&quot;</span>))
+	s += lipgloss.<span class="f">Sprintln</span>(<span class="s">&quot; •&quot;</span>, hot.<span class="f">Render</span>(<span class="s">&quot;Sprintln&quot;</span>))
+	lipgloss.<span class="f">Print</span>(s)
+	lipgloss.<span class="f">Fprint</span>(os.<span class="t">Stdout</span>, hot.<span class="f">Render</span>(<span class="s">&quot;Fprint&quot;</span>), <span class="s">&quot; &quot;</span>)
+	lipgloss.<span class="f">Fprintf</span>(os.<span class="t">Stdout</span>, <span class="s">&quot;%s &quot;</span>, hot.<span class="f">Render</span>(<span class="s">&quot;Fprintf&quot;</span>))
+	lipgloss.<span class="f">Fprintln</span>(os.<span class="t">Stdout</span>, hot.<span class="f">Render</span>(<span class="s">&quot;Fprintln&quot;</span>))
+
+	<span class="c">// WrapWriter: closes the style at each newline and reopens it on the next line.</span>
+	<span class="k">var</span> buf bytes.<span class="t">Buffer</span>
+	w := lipgloss.<span class="f">NewWrapWriter</span>(&amp;buf)
+	fmt.<span class="f">Fprint</span>(w, lipgloss.<span class="f">NewStyle</span>().<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#A77DE0&quot;</span>)).<span class="f">Render</span>(<span class="s">&quot;one style\nover two lines&quot;</span>))
+	pen := w.<span class="f">Style</span>()
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;pen style empty after write: %v, link: %q\n&quot;</span>, pen.<span class="f">IsZero</span>(), w.<span class="f">Link</span>().<span class="t">URL</span>)
+	w.<span class="f">Close</span>()
+	lipgloss.<span class="f">Println</span>(buf.<span class="f">String</span>())
+
+	<span class="c">// Plain color types.</span>
+	r, g, b, a := lipgloss.<span class="t">RGBColor</span>{R: <span class="n">255</span>, G: <span class="n">128</span>}.<span class="f">RGBA</span>()
+	_, _, _, na := lipgloss.<span class="t">NoColor</span>{}.<span class="f">RGBA</span>()
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;RGBColor RGBA = %d %d %d %d • NoColor alpha = %d\n&quot;</span>, r&gt;&gt;<span class="n">8</span>, g&gt;&gt;<span class="n">8</span>, b&gt;&gt;<span class="n">8</span>, a&gt;&gt;<span class="n">8</span>, na&gt;&gt;<span class="n">8</span>)
+}</code></pre></div>
+<div class="exnav"><a href="lipgloss_adaptive_tea.html">← lipgloss_adaptive_tea</a><a href="../examples.html">all examples</a><a href="lipgloss_responsive.html">lipgloss_responsive →</a></div>
+<script type="text/plain" id="rawsrc">// Lip Gloss example - canvas, layer tree and the print helpers
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// A Canvas is a fixed grid of cells you compose layers onto (a Compositor,
+// a Layer or any uv.Drawable) and then Render. Layers form a tree: read
+// their position back with GetX/GetY/GetZ. The Print/Sprint/Fprint family
+// works like fmt but downsamples colors for the output, and WrapWriter keeps
+// styles intact across newlines.
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+
+	"charm.land/lipgloss/v2"
+)
+
+func main() {
+	lipgloss.EnableLegacyWindowsANSI(os.Stdout) // no-op outside old Windows consoles
+
+	box := func(text, color string) string {
+		return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).
+			BorderForeground(lipgloss.Color(color)).Padding(0, 1).Render(text)
+	}
+	back := lipgloss.NewLayer(box("back layer\n\n\n", "#5AA7DE")).ID("back")
+	front := lipgloss.NewLayer(box("front", "#E0707E")).ID("front").X(8).Y(2).Z(2)
+	group := lipgloss.NewLayer("", back).AddLayers(front) // a parent with two children
+
+	comp := lipgloss.NewCompositor(group)
+	extra := lipgloss.NewLayer(box("added later", "#6FBF73")).ID("extra").X(24).Y(1).Z(1)
+	comp.AddLayers(extra)
+	comp.Refresh() // re-flatten after changing the tree
+
+	canvas := lipgloss.NewCanvas(40, 7)
+	canvas.Compose(comp)
+	lipgloss.Println(canvas.Render())
+
+	f := comp.GetLayer("front")
+	fmt.Printf("front: x=%d y=%d z=%d id=%q size=%dx%d • tree max z=%d\n",
+		f.GetX(), f.GetY(), f.GetZ(), f.GetID(), f.Width(), f.Height(), group.MaxZ())
+	back2 := group.GetLayer("back")
+	fmt.Printf("group child %q: content is %d cells wide\n", back2.GetID(), lipgloss.Width(back2.GetContent()))
+	fmt.Printf("compositor bounds %v • canvas %dx%d bounds %v • cell(0,0)=%q • width method %T\n",
+		comp.Bounds(), canvas.Width(), canvas.Height(), canvas.Bounds(), canvas.CellAt(0, 0).Content, canvas.WidthMethod())
+
+	canvas.Resize(20, 3)
+	canvas.Clear()
+	canvas.Compose(lipgloss.NewLayer("resized + cleared"))
+	lipgloss.Println(canvas.Render())
+
+	// fmt-like helpers.
+	hot := lipgloss.NewStyle().Foreground(lipgloss.Color("#D9A74A"))
+	s := lipgloss.Sprint(hot.Render("Sprint"), " returns a string")
+	s += lipgloss.Sprintf(" • %s", hot.Render("Sprintf"))
+	s += lipgloss.Sprintln(" •", hot.Render("Sprintln"))
+	lipgloss.Print(s)
+	lipgloss.Fprint(os.Stdout, hot.Render("Fprint"), " ")
+	lipgloss.Fprintf(os.Stdout, "%s ", hot.Render("Fprintf"))
+	lipgloss.Fprintln(os.Stdout, hot.Render("Fprintln"))
+
+	// WrapWriter: closes the style at each newline and reopens it on the next line.
+	var buf bytes.Buffer
+	w := lipgloss.NewWrapWriter(&buf)
+	fmt.Fprint(w, lipgloss.NewStyle().Foreground(lipgloss.Color("#A77DE0")).Render("one style\nover two lines"))
+	pen := w.Style()
+	fmt.Printf("pen style empty after write: %v, link: %q\n", pen.IsZero(), w.Link().URL)
+	w.Close()
+	lipgloss.Println(buf.String())
+
+	// Plain color types.
+	r, g, b, a := lipgloss.RGBColor{R: 255, G: 128}.RGBA()
+	_, _, _, na := lipgloss.NoColor{}.RGBA()
+	fmt.Printf("RGBColor RGBA = %d %d %d %d • NoColor alpha = %d\n", r>>8, g>>8, b>>8, a>>8, na>>8)
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

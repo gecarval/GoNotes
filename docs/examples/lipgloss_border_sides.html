@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - lipgloss border sides</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example shapes">
+<div class="exnav"><a href="lipgloss_border_effects.html">← lipgloss_border_effects</a><a href="../examples.html">all examples</a><a href="lipgloss_colors.html">lipgloss_colors →</a></div>
+<h1><span class="lib">Lip Gloss</span> · borders side by side: per-side rules, alignment, spaces <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">Every border side can be switched on/off and colored on its own (BorderTop, BorderLeftForeground, BorderBottomBackground...). This also shows the remaining border shapes, vertical alignment inside a fixed Height, MaxHeight cropping, per-side padding, and whether underline, strikethrough and background apply to spaces.</p>
+
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full"><span style="color:#e0707e;background:#2e3236">┏━━━━━━━━━━━━</span>  <span style="color:#e0707e;background:#2e3236">┌──────────┐</span>  <span style="color:#7ba1d1">╭</span><span style="color:#76a2d4">─</span><span style="color:#6fa3d6">─</span><span style="color:#69a5d9">─</span><span style="color:#62a6dc">─</span><span style="color:#5aa7de">─</span><span style="color:#e0707e">─</span><span style="color:#de7281">─</span><span style="color:#dc7483">─</span><span style="color:#da7686">─</span><span style="color:#d87788">─</span><span style="color:#d6798b">─</span><span style="color:#d37b8d">─</span><span style="color:#d17c90">─</span><span style="color:#cf7e92">─</span><span style="color:#cc8095">╮</span>
+<span style="color:#5aa7de;background:#2e3236">┃</span> top + left   <span style="color:#6fbf73;background:#2e3236">│</span> per side <span style="color:#d9a74a;background:#3a2e2e">│</span>  <span style="color:#80a0ce">│</span> blend offset <span style="color:#c4859c">│</span>
+               <span style="color:#5aa7de;background:#2e333a">└──────────┘</span>  <span style="color:#869ecc">╰</span><span style="color:#8a9dc9">─</span><span style="color:#8f9cc6">─</span><span style="color:#939ac4">─</span><span style="color:#9799c1">─</span><span style="color:#9b98be">─</span><span style="color:#9f96bc">─</span><span style="color:#a395b9">─</span><span style="color:#a693b6">─</span><span style="color:#aa92b4">─</span><span style="color:#ad91b1">─</span><span style="color:#b08faf">─</span><span style="color:#b38eac">─</span><span style="color:#b68ca9">─</span><span style="color:#b98ba7">─</span><span style="color:#bc89a4">╯</span>
+<span style="color:#d9a74a">          </span><span style="color:#d9a74a">|----------|</span><span style="color:#d9a74a">▛▀▀▀▀▀▀▀▀▀▀▀▜</span><span style="color:#d9a74a">▗▄▄▄▄▄▄▄▄▄▄▄▖</span>
+<span style="color:#d9a74a"> </span> Hidden <span style="color:#d9a74a"> </span><span style="color:#d9a74a">|</span> Markdown <span style="color:#d9a74a">|</span><span style="color:#d9a74a">▌</span> OuterHalf <span style="color:#d9a74a">▐</span><span style="color:#d9a74a">▐</span> InnerHalf <span style="color:#d9a74a">▌</span>
+<span style="color:#d9a74a">          </span><span style="color:#d9a74a">|----------|</span><span style="color:#d9a74a">▙▄▄▄▄▄▄▄▄▄▄▄▟</span><span style="color:#d9a74a">▝▀▀▀▀▀▀▀▀▀▀▀▘</span>
+┌──────────────┐┌──────────────┐┌──────────────┐┌──────────────┐
+│<span style="background:#2e3236">top left</span><span style="background:#2e3236">      </span>││<span style="background:#2e3236">       </span><span style="background:#2e3236">       </span>││<span style="background:#2e3236">              </span>││<span style="background:#2e3236">MaxHeight(3)</span><span style="background:#2e3236">  </span>│
+│<span style="background:#2e3236">              </span>││<span style="background:#2e3236">    </span><span style="background:#2e3236">center</span><span style="background:#2e3236">    </span>││<span style="background:#2e3236">              </span>││<span style="background:#2e3236">crops</span><span style="background:#2e3236">         </span>│
+│<span style="background:#2e3236">              </span>││<span style="background:#2e3236">       </span><span style="background:#2e3236">       </span>││<span style="background:#2e3236">  </span><span style="background:#2e3236">bottom right</span>│                
+└──────────────┘└──────────────┘└──────────────┘                
+   <span style="background:#5aa7de">                            </span>
+   <span style="color:#000000;background:#5aa7de">padding T1 R4, margin L3</span><span style="background:#5aa7de">    </span>
+                             
+   <span style="color:#000000;background:#5aa7de">ColorWhitespace(false)</span>    
+<span style="text-decoration:underline">U</span><span style="text-decoration:underline">n</span><span style="text-decoration:underline">d</span><span style="text-decoration:underline">e</span><span style="text-decoration:underline">r</span><span style="text-decoration:underline">l</span><span style="text-decoration:underline">i</span><span style="text-decoration:underline">n</span><span style="text-decoration:underline">e</span><span style="text-decoration:underline">S</span><span style="text-decoration:underline">p</span><span style="text-decoration:underline">a</span><span style="text-decoration:underline">c</span><span style="text-decoration:underline">e</span><span style="text-decoration:underline">s</span><span style="text-decoration:underline">(</span><span style="text-decoration:underline">f</span><span style="text-decoration:underline">a</span><span style="text-decoration:underline">l</span><span style="text-decoration:underline">s</span><span style="text-decoration:underline">e</span><span style="text-decoration:underline">)</span> <span style="text-decoration:underline">s</span><span style="text-decoration:underline">k</span><span style="text-decoration:underline">i</span><span style="text-decoration:underline">p</span><span style="text-decoration:underline">s</span> <span style="text-decoration:underline">g</span><span style="text-decoration:underline">a</span><span style="text-decoration:underline">p</span><span style="text-decoration:underline">s</span>
+<span style="text-decoration:line-through">S</span><span style="text-decoration:line-through">t</span><span style="text-decoration:line-through">r</span><span style="text-decoration:line-through">i</span><span style="text-decoration:line-through">k</span><span style="text-decoration:line-through">e</span><span style="text-decoration:line-through">t</span><span style="text-decoration:line-through">h</span><span style="text-decoration:line-through">r</span><span style="text-decoration:line-through">o</span><span style="text-decoration:line-through">u</span><span style="text-decoration:line-through">g</span><span style="text-decoration:line-through">h</span><span style="text-decoration:line-through">S</span><span style="text-decoration:line-through">p</span><span style="text-decoration:line-through">a</span><span style="text-decoration:line-through">c</span><span style="text-decoration:line-through">e</span><span style="text-decoration:line-through">s</span><span style="text-decoration:line-through">(</span><span style="text-decoration:line-through">f</span><span style="text-decoration:line-through">a</span><span style="text-decoration:line-through">l</span><span style="text-decoration:line-through">s</span><span style="text-decoration:line-through">e</span><span style="text-decoration:line-through">)</span> <span style="text-decoration:line-through">t</span><span style="text-decoration:line-through">o</span><span style="text-decoration:line-through">o</span>
+<span style="color:#e0707e">Blink + Alpha(color, 0.6)</span>
+<span style="font-weight:bold">a is bold</span> <span style="font-weight:bold;font-style:italic">b is bold + italic</span></pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderStyle">lipgloss.BorderStyle</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-ThickBorder">lipgloss.ThickBorder</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderTop">lipgloss.BorderTop</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderLeft">lipgloss.BorderLeft</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderRight">lipgloss.BorderRight</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderBottom">lipgloss.BorderBottom</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderTopForeground">lipgloss.BorderTopForeground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderLeftForeground">lipgloss.BorderLeftForeground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderTopBackground">lipgloss.BorderTopBackground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderLeftBackground">lipgloss.BorderLeftBackground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Padding">lipgloss.Padding</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Render">lipgloss.Render</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Border">lipgloss.Border</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-NormalBorder">lipgloss.NormalBorder</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderBackground">lipgloss.BorderBackground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderRightForeground">lipgloss.BorderRightForeground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderBottomForeground">lipgloss.BorderBottomForeground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderRightBackground">lipgloss.BorderRightBackground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderBottomBackground">lipgloss.BorderBottomBackground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-RoundedBorder">lipgloss.RoundedBorder</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderForegroundBlend">lipgloss.BorderForegroundBlend</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderForegroundBlendOffset">lipgloss.BorderForegroundBlendOffset</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Println">lipgloss.Println</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-JoinHorizontal">lipgloss.JoinHorizontal</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-HiddenBorder">lipgloss.HiddenBorder</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-MarkdownBorder">lipgloss.MarkdownBorder</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-OuterHalfBlockBorder">lipgloss.OuterHalfBlockBorder</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-InnerHalfBlockBorder">lipgloss.InnerHalfBlockBorder</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-BorderForeground">lipgloss.BorderForeground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Width">lipgloss.Width</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Height">lipgloss.Height</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Background">lipgloss.Background</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-AlignHorizontal">lipgloss.AlignHorizontal</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-AlignVertical">lipgloss.AlignVertical</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-UnsetHeight">lipgloss.UnsetHeight</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-MaxHeight">lipgloss.MaxHeight</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-PaddingTop">lipgloss.PaddingTop</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-PaddingRight">lipgloss.PaddingRight</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-PaddingBottom">lipgloss.PaddingBottom</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-MarginLeft">lipgloss.MarginLeft</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-ColorWhitespace">lipgloss.ColorWhitespace</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Underline">lipgloss.Underline</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-UnderlineSpaces">lipgloss.UnderlineSpaces</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Strikethrough">lipgloss.Strikethrough</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-StrikethroughSpaces">lipgloss.StrikethroughSpaces</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Blink">lipgloss.Blink</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Alpha">lipgloss.Alpha</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Bold">lipgloss.Bold</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Copy">lipgloss.Copy</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Italic">lipgloss.Italic</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir lipgloss_border_sides &amp;&amp; cd lipgloss_border_sides
+go mod init lipgloss_border_sides
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75</pre><pre class="code"><code><span class="c">// Lip Gloss example - borders side by side: per-side rules, alignment, spaces</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// Every border side can be switched on/off and colored on its own</span>
+<span class="c">// (BorderTop, BorderLeftForeground, BorderBottomBackground...). This also</span>
+<span class="c">// shows the remaining border shapes, vertical alignment inside a fixed</span>
+<span class="c">// Height, MaxHeight cropping, per-side padding, and whether underline,</span>
+<span class="c">// strikethrough and background apply to spaces.</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	red, gold, blue, green := lipgloss.<span class="f">Color</span>(<span class="s">&quot;#E0707E&quot;</span>), lipgloss.<span class="f">Color</span>(<span class="s">&quot;#D9A74A&quot;</span>), lipgloss.<span class="f">Color</span>(<span class="s">&quot;#5AA7DE&quot;</span>), lipgloss.<span class="f">Color</span>(<span class="s">&quot;#6FBF73&quot;</span>)
+	dark := lipgloss.<span class="f">Color</span>(<span class="s">&quot;#2E3236&quot;</span>)
+
+	<span class="c">// Only top + left, each side with its own colors.</span>
+	corner := lipgloss.<span class="f">NewStyle</span>().<span class="f">BorderStyle</span>(lipgloss.<span class="f">ThickBorder</span>()).
+		<span class="f">BorderTop</span>(<span class="b">true</span>).<span class="f">BorderLeft</span>(<span class="b">true</span>).<span class="f">BorderRight</span>(<span class="b">false</span>).<span class="f">BorderBottom</span>(<span class="b">false</span>).
+		<span class="f">BorderTopForeground</span>(red).<span class="f">BorderLeftForeground</span>(blue).
+		<span class="f">BorderTopBackground</span>(dark).<span class="f">BorderLeftBackground</span>(dark).
+		<span class="f">Padding</span>(<span class="n">0</span>, <span class="n">1</span>).<span class="f">Render</span>(<span class="s">&quot;top + left&quot;</span>)
+
+	<span class="c">// All sides, one background for the whole border, per-side foregrounds.</span>
+	sides := lipgloss.<span class="f">NewStyle</span>().<span class="f">Border</span>(lipgloss.<span class="f">NormalBorder</span>()).
+		<span class="f">BorderBackground</span>(dark).
+		<span class="f">BorderTopForeground</span>(red).<span class="f">BorderRightForeground</span>(gold).<span class="f">BorderBottomForeground</span>(blue).<span class="f">BorderLeftForeground</span>(green).
+		<span class="f">BorderRightBackground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#3A2E2E&quot;</span>)).<span class="f">BorderBottomBackground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#2E333A&quot;</span>)).
+		<span class="f">Padding</span>(<span class="n">0</span>, <span class="n">1</span>).<span class="f">Render</span>(<span class="s">&quot;per side&quot;</span>)
+
+	<span class="c">// A blended border whose gradient starts 6 cells further along.</span>
+	offset := lipgloss.<span class="f">NewStyle</span>().<span class="f">Border</span>(lipgloss.<span class="f">RoundedBorder</span>()).
+		<span class="f">BorderForegroundBlend</span>(red, blue).<span class="f">BorderForegroundBlendOffset</span>(<span class="n">6</span>).
+		<span class="f">Padding</span>(<span class="n">0</span>, <span class="n">1</span>).<span class="f">Render</span>(<span class="s">&quot;blend offset&quot;</span>)
+
+	lipgloss.<span class="f">Println</span>(lipgloss.<span class="f">JoinHorizontal</span>(lipgloss.<span class="t">Top</span>, corner, <span class="s">&quot;  &quot;</span>, sides, <span class="s">&quot;  &quot;</span>, offset))
+
+	<span class="c">// The less common border shapes.</span>
+	shapes := []<span class="k">struct</span> {
+		name <span class="b">string</span>
+		b    lipgloss.<span class="t">Border</span>
+	}{{<span class="s">&quot;Hidden&quot;</span>, lipgloss.<span class="f">HiddenBorder</span>()}, {<span class="s">&quot;Markdown&quot;</span>, lipgloss.<span class="f">MarkdownBorder</span>()},
+		{<span class="s">&quot;OuterHalf&quot;</span>, lipgloss.<span class="f">OuterHalfBlockBorder</span>()}, {<span class="s">&quot;InnerHalf&quot;</span>, lipgloss.<span class="f">InnerHalfBlockBorder</span>()}}
+	<span class="k">var</span> row []<span class="b">string</span>
+	<span class="k">for</span> _, s := <span class="k">range</span> shapes {
+		row = <span class="b">append</span>(row, lipgloss.<span class="f">NewStyle</span>().<span class="f">Border</span>(s.b).<span class="f">BorderForeground</span>(gold).<span class="f">Padding</span>(<span class="n">0</span>, <span class="n">1</span>).<span class="f">Render</span>(s.name))
+	}
+	lipgloss.<span class="f">Println</span>(lipgloss.<span class="f">JoinHorizontal</span>(lipgloss.<span class="t">Top</span>, row...))
+
+	<span class="c">// Alignment inside a fixed box: horizontal and vertical are separate rules.</span>
+	box := lipgloss.<span class="f">NewStyle</span>().<span class="f">Width</span>(<span class="n">16</span>).<span class="f">Height</span>(<span class="n">5</span>).<span class="f">Border</span>(lipgloss.<span class="f">NormalBorder</span>()).<span class="f">Background</span>(dark)
+	lipgloss.<span class="f">Println</span>(lipgloss.<span class="f">JoinHorizontal</span>(lipgloss.<span class="t">Top</span>,
+		box.<span class="f">AlignHorizontal</span>(lipgloss.<span class="t">Left</span>).<span class="f">AlignVertical</span>(lipgloss.<span class="t">Top</span>).<span class="f">Render</span>(<span class="s">&quot;top left&quot;</span>),
+		box.<span class="f">AlignHorizontal</span>(lipgloss.<span class="t">Center</span>).<span class="f">AlignVertical</span>(lipgloss.<span class="t">Center</span>).<span class="f">Render</span>(<span class="s">&quot;center&quot;</span>),
+		box.<span class="f">AlignHorizontal</span>(lipgloss.<span class="t">Right</span>).<span class="f">AlignVertical</span>(lipgloss.<span class="t">Bottom</span>).<span class="f">Render</span>(<span class="s">&quot;bottom right&quot;</span>),
+		box.<span class="f">UnsetHeight</span>().<span class="f">MaxHeight</span>(<span class="n">3</span>).<span class="f">Render</span>(<span class="s">&quot;MaxHeight(3)\ncrops\nthese\nlines&quot;</span>),
+	))
+
+	<span class="c">// Per-side padding/margin and how decorations treat spaces.</span>
+	pad := lipgloss.<span class="f">NewStyle</span>().<span class="f">Background</span>(blue).<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#000&quot;</span>)).
+		<span class="f">PaddingTop</span>(<span class="n">1</span>).<span class="f">PaddingRight</span>(<span class="n">4</span>).<span class="f">PaddingBottom</span>(<span class="n">0</span>).<span class="f">MarginLeft</span>(<span class="n">3</span>)
+	lipgloss.<span class="f">Println</span>(pad.<span class="f">Render</span>(<span class="s">&quot;padding T1 R4, margin L3&quot;</span>))
+	lipgloss.<span class="f">Println</span>(pad.<span class="f">ColorWhitespace</span>(<span class="b">false</span>).<span class="f">Render</span>(<span class="s">&quot;ColorWhitespace(false)&quot;</span>))
+	lipgloss.<span class="f">Println</span>(lipgloss.<span class="f">NewStyle</span>().<span class="f">Underline</span>(<span class="b">true</span>).<span class="f">UnderlineSpaces</span>(<span class="b">false</span>).<span class="f">Render</span>(<span class="s">&quot;UnderlineSpaces(false) skips gaps&quot;</span>))
+	lipgloss.<span class="f">Println</span>(lipgloss.<span class="f">NewStyle</span>().<span class="f">Strikethrough</span>(<span class="b">true</span>).<span class="f">StrikethroughSpaces</span>(<span class="b">false</span>).<span class="f">Render</span>(<span class="s">&quot;StrikethroughSpaces(false) too&quot;</span>))
+	lipgloss.<span class="f">Println</span>(lipgloss.<span class="f">NewStyle</span>().<span class="f">Blink</span>(<span class="b">true</span>).<span class="f">Foreground</span>(lipgloss.<span class="f">Alpha</span>(red, <span class="n">0.6</span>)).<span class="f">Render</span>(<span class="s">&quot;Blink + Alpha(color, 0.6)&quot;</span>))
+
+	<span class="c">// Styles are values: Copy is kept for compatibility, plain assignment copies.</span>
+	a := lipgloss.<span class="f">NewStyle</span>().<span class="f">Bold</span>(<span class="b">true</span>)
+	b := a.<span class="f">Copy</span>().<span class="f">Italic</span>(<span class="b">true</span>)
+	lipgloss.<span class="f">Println</span>(a.<span class="f">Render</span>(<span class="s">&quot;a is bold&quot;</span>), b.<span class="f">Render</span>(<span class="s">&quot;b is bold + italic&quot;</span>))
+}</code></pre></div>
+<div class="exnav"><a href="lipgloss_border_effects.html">← lipgloss_border_effects</a><a href="../examples.html">all examples</a><a href="lipgloss_colors.html">lipgloss_colors →</a></div>
+<script type="text/plain" id="rawsrc">// Lip Gloss example - borders side by side: per-side rules, alignment, spaces
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// Every border side can be switched on/off and colored on its own
+// (BorderTop, BorderLeftForeground, BorderBottomBackground...). This also
+// shows the remaining border shapes, vertical alignment inside a fixed
+// Height, MaxHeight cropping, per-side padding, and whether underline,
+// strikethrough and background apply to spaces.
+package main
+
+import (
+	"charm.land/lipgloss/v2"
+)
+
+func main() {
+	red, gold, blue, green := lipgloss.Color("#E0707E"), lipgloss.Color("#D9A74A"), lipgloss.Color("#5AA7DE"), lipgloss.Color("#6FBF73")
+	dark := lipgloss.Color("#2E3236")
+
+	// Only top + left, each side with its own colors.
+	corner := lipgloss.NewStyle().BorderStyle(lipgloss.ThickBorder()).
+		BorderTop(true).BorderLeft(true).BorderRight(false).BorderBottom(false).
+		BorderTopForeground(red).BorderLeftForeground(blue).
+		BorderTopBackground(dark).BorderLeftBackground(dark).
+		Padding(0, 1).Render("top + left")
+
+	// All sides, one background for the whole border, per-side foregrounds.
+	sides := lipgloss.NewStyle().Border(lipgloss.NormalBorder()).
+		BorderBackground(dark).
+		BorderTopForeground(red).BorderRightForeground(gold).BorderBottomForeground(blue).BorderLeftForeground(green).
+		BorderRightBackground(lipgloss.Color("#3A2E2E")).BorderBottomBackground(lipgloss.Color("#2E333A")).
+		Padding(0, 1).Render("per side")
+
+	// A blended border whose gradient starts 6 cells further along.
+	offset := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).
+		BorderForegroundBlend(red, blue).BorderForegroundBlendOffset(6).
+		Padding(0, 1).Render("blend offset")
+
+	lipgloss.Println(lipgloss.JoinHorizontal(lipgloss.Top, corner, "  ", sides, "  ", offset))
+
+	// The less common border shapes.
+	shapes := []struct {
+		name string
+		b    lipgloss.Border
+	}{{"Hidden", lipgloss.HiddenBorder()}, {"Markdown", lipgloss.MarkdownBorder()},
+		{"OuterHalf", lipgloss.OuterHalfBlockBorder()}, {"InnerHalf", lipgloss.InnerHalfBlockBorder()}}
+	var row []string
+	for _, s := range shapes {
+		row = append(row, lipgloss.NewStyle().Border(s.b).BorderForeground(gold).Padding(0, 1).Render(s.name))
+	}
+	lipgloss.Println(lipgloss.JoinHorizontal(lipgloss.Top, row...))
+
+	// Alignment inside a fixed box: horizontal and vertical are separate rules.
+	box := lipgloss.NewStyle().Width(16).Height(5).Border(lipgloss.NormalBorder()).Background(dark)
+	lipgloss.Println(lipgloss.JoinHorizontal(lipgloss.Top,
+		box.AlignHorizontal(lipgloss.Left).AlignVertical(lipgloss.Top).Render("top left"),
+		box.AlignHorizontal(lipgloss.Center).AlignVertical(lipgloss.Center).Render("center"),
+		box.AlignHorizontal(lipgloss.Right).AlignVertical(lipgloss.Bottom).Render("bottom right"),
+		box.UnsetHeight().MaxHeight(3).Render("MaxHeight(3)\ncrops\nthese\nlines"),
+	))
+
+	// Per-side padding/margin and how decorations treat spaces.
+	pad := lipgloss.NewStyle().Background(blue).Foreground(lipgloss.Color("#000")).
+		PaddingTop(1).PaddingRight(4).PaddingBottom(0).MarginLeft(3)
+	lipgloss.Println(pad.Render("padding T1 R4, margin L3"))
+	lipgloss.Println(pad.ColorWhitespace(false).Render("ColorWhitespace(false)"))
+	lipgloss.Println(lipgloss.NewStyle().Underline(true).UnderlineSpaces(false).Render("UnderlineSpaces(false) skips gaps"))
+	lipgloss.Println(lipgloss.NewStyle().Strikethrough(true).StrikethroughSpaces(false).Render("StrikethroughSpaces(false) too"))
+	lipgloss.Println(lipgloss.NewStyle().Blink(true).Foreground(lipgloss.Alpha(red, 0.6)).Render("Blink + Alpha(color, 0.6)"))
+
+	// Styles are values: Copy is kept for compatibility, plain assignment copies.
+	a := lipgloss.NewStyle().Bold(true)
+	b := a.Copy().Italic(true)
+	lipgloss.Println(a.Render("a is bold"), b.Render("b is bold + italic"))
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

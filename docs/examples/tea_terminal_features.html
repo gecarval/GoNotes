@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - tea terminal features</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="tea_real_cursor.html">← tea_real_cursor</a><a href="../examples.html">all examples</a><a href="tea_program_control.html">tea_program_control →</a></div>
+<h1><span class="lib">Bubble Tea</span> · more terminal features: status, capabilities, primary clipboard <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">View.ProgramStatus reports what the program is doing to terminals that speak the Program Status Protocol (ask first with RequestProgramStatusSupport). RequestCapability queries terminfo, KeyboardEnhancementsMsg lists what the keyboard protocol supports, and X11/Wayland have a second &quot;primary&quot; clipboard (the mouse selection).</p>
+<p class="keys">Keys: w toggle working/idle, p copy to primary, P read primary, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">program status supported: false (state: idle)
+RGB capability:           (no answer)
+keyboard:                 (no report)
+primary clipboard:        
+$COLORTERM:               &quot;&quot; (set: false)
+
+w working/idle • p copy primary • P read primary • q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">tea.Cmd</span> <a class="chip core" href="../cheatsheet.html#fn-tea-Batch">tea.Batch</a> <a class="chip core" href="../cheatsheet.html#fn-tea-RequestProgramStatusSupport">tea.RequestProgramStatusSupport</a> <a class="chip core" href="../cheatsheet.html#fn-tea-RequestCapability">tea.RequestCapability</a> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.ProgramStatusSupportMsg</span> <span class="chip type">tea.CapabilityMsg</span> <span class="chip type">tea.KeyboardEnhancementsMsg</span> <span class="chip type">tea.ClipboardMsg</span> <span class="chip type">tea.EnvMsg</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip core" href="../cheatsheet.html#fn-tea-SetPrimaryClipboard">tea.SetPrimaryClipboard</a> <a class="chip core" href="../cheatsheet.html#fn-tea-ReadPrimaryClipboard">tea.ReadPrimaryClipboard</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <span class="chip type">tea.ProgramStateIdle</span> <span class="chip type">tea.ProgramStateWorking</span> <span class="chip type">tea.ProgramStatus</span> <a class="chip core" href="../cheatsheet.html#fn-tea-NewCursor">tea.NewCursor</a> <a class="chip core" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip core" href="../cheatsheet.html#fn-tea-SupportsKeyDisambiguation">tea.SupportsKeyDisambiguation</a> <a class="chip core" href="../cheatsheet.html#fn-tea-SupportsAlternateKeys">tea.SupportsAlternateKeys</a> <a class="chip core" href="../cheatsheet.html#fn-tea-SupportsAllKeysAsEscapeCodes">tea.SupportsAllKeysAsEscapeCodes</a> <a class="chip core" href="../cheatsheet.html#fn-tea-SupportsAssociatedText">tea.SupportsAssociatedText</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Clipboard">tea.Clipboard</a> <a class="chip core" href="../cheatsheet.html#fn-tea-LookupEnv">tea.LookupEnv</a> <a class="chip core" href="../cheatsheet.html#fn-tea-SetContent">tea.SetContent</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir tea_terminal_features &amp;&amp; cd tea_terminal_features
+go mod init tea_terminal_features
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93</pre><pre class="code"><code><span class="c">// Bubble Tea example - more terminal features: status, capabilities, primary clipboard</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// View.ProgramStatus reports what the program is doing to terminals that</span>
+<span class="c">// speak the Program Status Protocol (ask first with</span>
+<span class="c">// RequestProgramStatusSupport). RequestCapability queries terminfo,</span>
+<span class="c">// KeyboardEnhancementsMsg lists what the keyboard protocol supports, and</span>
+<span class="c">// X11/Wayland have a second &quot;primary&quot; clipboard (the mouse selection).</span>
+<span class="c">//</span>
+<span class="c">// Keys: w toggle working/idle, p copy to primary, P read primary, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	working      <span class="b">bool</span>
+	statusOK     <span class="b">bool</span>
+	capability   <span class="b">string</span>
+	keyboard     <span class="b">string</span>
+	clipboard    <span class="b">string</span>
+	colorterm    <span class="b">string</span>
+	termSet      <span class="b">bool</span>
+	cursorBlinks <span class="b">bool</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model { <span class="k">return</span> model{keyboard: <span class="s">&quot;(no report)&quot;</span>, capability: <span class="s">&quot;(no answer)&quot;</span>} }
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> {
+	<span class="k">return</span> tea.<span class="f">Batch</span>(tea.<span class="t">RequestProgramStatusSupport</span>, tea.<span class="f">RequestCapability</span>(<span class="s">&quot;RGB&quot;</span>))
+}
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">switch</span> msg := msg.(<span class="k">type</span>) {
+	<span class="k">case</span> tea.<span class="t">ProgramStatusSupportMsg</span>:
+		m.statusOK = <span class="b">true</span>
+	<span class="k">case</span> tea.<span class="t">CapabilityMsg</span>:
+		m.capability = msg.<span class="f">String</span>()
+	<span class="k">case</span> tea.<span class="t">KeyboardEnhancementsMsg</span>:
+		m.keyboard = fmt.<span class="f">Sprintf</span>(<span class="s">&quot;disambiguation=%v alternate=%v all-as-escapes=%v associated-text=%v&quot;</span>,
+			msg.<span class="f">SupportsKeyDisambiguation</span>(), msg.<span class="f">SupportsAlternateKeys</span>(),
+			msg.<span class="f">SupportsAllKeysAsEscapeCodes</span>(), msg.<span class="f">SupportsAssociatedText</span>())
+	<span class="k">case</span> tea.<span class="t">ClipboardMsg</span>:
+		m.clipboard = fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%q from selection %q&quot;</span>, msg.<span class="t">Content</span>, msg.<span class="f">Clipboard</span>())
+	<span class="k">case</span> tea.<span class="t">EnvMsg</span>:
+		m.colorterm, m.termSet = msg.<span class="f">LookupEnv</span>(<span class="s">&quot;COLORTERM&quot;</span>)
+	<span class="k">case</span> tea.<span class="t">KeyPressMsg</span>:
+		<span class="k">switch</span> msg.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;w&quot;</span>:
+			m.working = !m.working
+		<span class="k">case</span> <span class="s">&quot;p&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="f">SetPrimaryClipboard</span>(<span class="s">&quot;hello from the primary selection&quot;</span>)
+		<span class="k">case</span> <span class="s">&quot;P&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">ReadPrimaryClipboard</span>
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		}
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	<span class="k">var</span> v tea.<span class="t">View</span>
+	v.<span class="f">SetContent</span>(fmt.<span class="f">Sprintf</span>(<span class="s">`program status supported: %v (state: %s)
+RGB capability:           %s
+keyboard:                 %s
+primary clipboard:        %s
+$COLORTERM:               %q (set: %v)
+
+w working/idle • p copy primary • P read primary • q quit`</span>,
+		m.statusOK, <span class="k">map</span>[<span class="b">bool</span>]<span class="b">string</span>{<span class="b">true</span>: <span class="s">&quot;working&quot;</span>, <span class="b">false</span>: <span class="s">&quot;idle&quot;</span>}[m.working],
+		m.capability, m.keyboard, m.clipboard, m.colorterm, m.termSet))
+
+	state := tea.<span class="t">ProgramStateIdle</span>
+	<span class="k">if</span> m.working {
+		state = tea.<span class="t">ProgramStateWorking</span>
+	}
+	v.<span class="t">ProgramStatus</span> = &amp;tea.<span class="t">ProgramStatus</span>{State: state, App: <span class="s">&quot;terminal-features&quot;</span>}
+	v.<span class="t">Cursor</span> = tea.<span class="f">NewCursor</span>(<span class="n">0</span>, <span class="n">7</span>) <span class="c">// a real cursor at column 0, row 7</span>
+	<span class="k">return</span> v
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="tea_real_cursor.html">← tea_real_cursor</a><a href="../examples.html">all examples</a><a href="tea_program_control.html">tea_program_control →</a></div>
+<script type="text/plain" id="rawsrc">// Bubble Tea example - more terminal features: status, capabilities, primary clipboard
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// View.ProgramStatus reports what the program is doing to terminals that
+// speak the Program Status Protocol (ask first with
+// RequestProgramStatusSupport). RequestCapability queries terminfo,
+// KeyboardEnhancementsMsg lists what the keyboard protocol supports, and
+// X11/Wayland have a second "primary" clipboard (the mouse selection).
+//
+// Keys: w toggle working/idle, p copy to primary, P read primary, q quit
+package main
+
+import (
+	"fmt"
+	"os"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+type model struct {
+	working      bool
+	statusOK     bool
+	capability   string
+	keyboard     string
+	clipboard    string
+	colorterm    string
+	termSet      bool
+	cursorBlinks bool
+}
+
+func initialModel() model { return model{keyboard: "(no report)", capability: "(no answer)"} }
+
+func (m model) Init() tea.Cmd {
+	return tea.Batch(tea.RequestProgramStatusSupport, tea.RequestCapability("RGB"))
+}
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.ProgramStatusSupportMsg:
+		m.statusOK = true
+	case tea.CapabilityMsg:
+		m.capability = msg.String()
+	case tea.KeyboardEnhancementsMsg:
+		m.keyboard = fmt.Sprintf("disambiguation=%v alternate=%v all-as-escapes=%v associated-text=%v",
+			msg.SupportsKeyDisambiguation(), msg.SupportsAlternateKeys(),
+			msg.SupportsAllKeysAsEscapeCodes(), msg.SupportsAssociatedText())
+	case tea.ClipboardMsg:
+		m.clipboard = fmt.Sprintf("%q from selection %q", msg.Content, msg.Clipboard())
+	case tea.EnvMsg:
+		m.colorterm, m.termSet = msg.LookupEnv("COLORTERM")
+	case tea.KeyPressMsg:
+		switch msg.String() {
+		case "w":
+			m.working = !m.working
+		case "p":
+			return m, tea.SetPrimaryClipboard("hello from the primary selection")
+		case "P":
+			return m, tea.ReadPrimaryClipboard
+		case "q", "ctrl+c":
+			return m, tea.Quit
+		}
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	var v tea.View
+	v.SetContent(fmt.Sprintf(`program status supported: %v (state: %s)
+RGB capability:           %s
+keyboard:                 %s
+primary clipboard:        %s
+$COLORTERM:               %q (set: %v)
+
+w working/idle • p copy primary • P read primary • q quit`,
+		m.statusOK, map[bool]string{true: "working", false: "idle"}[m.working],
+		m.capability, m.keyboard, m.clipboard, m.colorterm, m.termSet))
+
+	state := tea.ProgramStateIdle
+	if m.working {
+		state = tea.ProgramStateWorking
+	}
+	v.ProgramStatus = &tea.ProgramStatus{State: state, App: "terminal-features"}
+	v.Cursor = tea.NewCursor(0, 7) // a real cursor at column 0, row 7
+	return v
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

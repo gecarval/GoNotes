@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - table paginator api</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example text">
+<div class="exnav"><a href="table_keys_help.html">← table_keys_help</a><a href="../examples.html">all examples</a><a href="list_api_tour.html">list_api_tour →</a></div>
+<h1><span class="lib">Bubbles</span> · table and paginator API: columns, sizes and paging from code <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">The table can be reshaped at runtime (SetColumns, SetWidth, SetHeight) and moved from code (MoveUp/MoveDown/GotoBottom). Its KeyMap plugs into help. A paginator without any UI is just page math: ItemsOnPage, NextPage/PrevPage and GetSliceBounds over your own slice.</p>
+<p class="keys">Keys: ↑/↓ move, J/K jump 3, G bottom, w toggle wide, n/p page, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full"> <span style="font-weight:bold">#  </span>  <span style="font-weight:bold">Item      </span>  <span style="font-weight:bold">Note                </span> 
+<span style="color:#000000;background:#3fb6a0;font-weight:bold"> 7    item 07     note for item 7      </span> 
+ 8    item 08     note for item 8       
+ 9    item 09     note for item 9       
+ 10   item 10     note for item 10      
+ 11   item 11     note for item 11      
+ 12   item 12     note for item 12      
+                                        
+                                        
+page 2/4 (6 items here) • 3 columns • height 8
+<span style="color:#626262">↑/k</span>    <span style="color:#4a4a4a">up</span>         <span style="color:#3c3c3c">    </span><span style="color:#626262">b/pgup</span> <span style="color:#4a4a4a">page up</span>    
+<span style="color:#626262">↓/j</span>    <span style="color:#4a4a4a">down</span>       <span style="color:#3c3c3c">    </span><span style="color:#626262">f/pgdn</span> <span style="color:#4a4a4a">page down</span>  
+<span style="color:#626262">g/home</span> <span style="color:#4a4a4a">go to start</span><span style="color:#3c3c3c">    </span><span style="color:#626262">u</span>      <span style="color:#4a4a4a">½ page up</span>  
+<span style="color:#626262">G/end</span>  <span style="color:#4a4a4a">go to end</span>  <span style="color:#3c3c3c">    </span><span style="color:#626262">d</span>      <span style="color:#4a4a4a">½ page down</span>
+J/K jump • G bottom • w wide • n/p page • q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">table.Column</span> <span class="chip type">table.Model</span> <span class="chip type">paginator.Model</span> <span class="chip type">table.Row</span> <span class="chip type">help.Model</span> <a class="chip text" href="../cheatsheet.html#fn-table-DefaultStyles">table.DefaultStyles</a> <a class="chip text" href="../cheatsheet.html#fn-paginator-New">paginator.New</a> <a class="chip text" href="../cheatsheet.html#fn-paginator-WithPerPage">paginator.WithPerPage</a> <a class="chip text" href="../cheatsheet.html#fn-paginator-WithTotalPages">paginator.WithTotalPages</a> <a class="chip text" href="../cheatsheet.html#fn-table-New">table.New</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithColumns">table.WithColumns</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithHeight">table.WithHeight</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithWidth">table.WithWidth</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithStyles">table.WithStyles</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithKeyMap">table.WithKeyMap</a> <a class="chip text" href="../cheatsheet.html#fn-table-DefaultKeyMap">table.DefaultKeyMap</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithFocused">table.WithFocused</a> <a class="chip text" href="../cheatsheet.html#fn-help-New">help.New</a> <a class="chip text" href="../cheatsheet.html#fn-paginator-DefaultKeyMap">paginator.DefaultKeyMap</a> <span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip text" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip text" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip text" href="../cheatsheet.html#fn-help-FullHelpView">help.FullHelpView</a> <a class="chip text" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Background">lipgloss.Background</a> <a class="chip text" href="../cheatsheet.html#fn-paginator-GetSliceBounds">paginator.GetSliceBounds</a> <a class="chip text" href="../cheatsheet.html#fn-table-SetRows">table.SetRows</a> <a class="chip text" href="../cheatsheet.html#fn-table-UpdateViewport">table.UpdateViewport</a> <a class="chip text" href="../cheatsheet.html#fn-table-MoveDown">table.MoveDown</a> <a class="chip text" href="../cheatsheet.html#fn-table-MoveUp">table.MoveUp</a> <a class="chip text" href="../cheatsheet.html#fn-table-GotoBottom">table.GotoBottom</a> <a class="chip text" href="../cheatsheet.html#fn-table-SetColumns">table.SetColumns</a> <a class="chip text" href="../cheatsheet.html#fn-help-SetWidth">help.SetWidth</a> <a class="chip text" href="../cheatsheet.html#fn-table-SetWidth">table.SetWidth</a> <a class="chip text" href="../cheatsheet.html#fn-table-SetHeight">table.SetHeight</a> <a class="chip text" href="../cheatsheet.html#fn-paginator-NextPage">paginator.NextPage</a> <a class="chip text" href="../cheatsheet.html#fn-paginator-PrevPage">paginator.PrevPage</a> <a class="chip text" href="../cheatsheet.html#fn-help-Update">help.Update</a> <a class="chip text" href="../cheatsheet.html#fn-paginator-Update">paginator.Update</a> <a class="chip text" href="../cheatsheet.html#fn-table-Update">table.Update</a> <a class="chip text" href="../cheatsheet.html#fn-paginator-ItemsOnPage">paginator.ItemsOnPage</a> <a class="chip text" href="../cheatsheet.html#fn-table-Columns">table.Columns</a> <a class="chip text" href="../cheatsheet.html#fn-table-Height">table.Height</a> <a class="chip text" href="../cheatsheet.html#fn-help-View">help.View</a> <a class="chip text" href="../cheatsheet.html#fn-paginator-View">paginator.View</a> <a class="chip text" href="../cheatsheet.html#fn-table-View">table.View</a> <a class="chip text" href="../cheatsheet.html#fn-table-FullHelp">table.FullHelp</a> <a class="chip text" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir table_paginator_api &amp;&amp; cd table_paginator_api
+go mod init table_paginator_api
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111</pre><pre class="code"><code><span class="c">// Bubbles example - table and paginator API: columns, sizes and paging from code</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// The table can be reshaped at runtime (SetColumns, SetWidth, SetHeight)</span>
+<span class="c">// and moved from code (MoveUp/MoveDown/GotoBottom). Its KeyMap plugs into</span>
+<span class="c">// help. A paginator without any UI is just page math: ItemsOnPage,</span>
+<span class="c">// NextPage/PrevPage and GetSliceBounds over your own slice.</span>
+<span class="c">//</span>
+<span class="c">// Keys: ↑/↓ move, J/K jump 3, G bottom, w toggle wide, n/p page, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/help&quot;</span>
+	<span class="s">&quot;charm.land/bubbles/v2/paginator&quot;</span>
+	<span class="s">&quot;charm.land/bubbles/v2/table&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+)
+
+<span class="k">var</span> narrow = []table.<span class="t">Column</span>{{Title: <span class="s">&quot;#&quot;</span>, Width: <span class="n">3</span>}, {Title: <span class="s">&quot;Item&quot;</span>, Width: <span class="n">10</span>}}
+<span class="k">var</span> wide = []table.<span class="t">Column</span>{{Title: <span class="s">&quot;#&quot;</span>, Width: <span class="n">3</span>}, {Title: <span class="s">&quot;Item&quot;</span>, Width: <span class="n">10</span>}, {Title: <span class="s">&quot;Note&quot;</span>, Width: <span class="n">20</span>}}
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	t     table.<span class="t">Model</span>
+	pages paginator.<span class="t">Model</span>
+	rows  []table.<span class="t">Row</span>
+	wide  <span class="b">bool</span>
+	help  help.<span class="t">Model</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	<span class="k">var</span> rows []table.<span class="t">Row</span>
+	<span class="k">for</span> i := <span class="n">1</span>; i &lt;= <span class="n">23</span>; i++ {
+		rows = <span class="b">append</span>(rows, table.<span class="t">Row</span>{fmt.<span class="f">Sprint</span>(i), fmt.<span class="f">Sprintf</span>(<span class="s">&quot;item %02d&quot;</span>, i), <span class="s">&quot;note for item &quot;</span> + fmt.<span class="f">Sprint</span>(i)})
+	}
+	styles := table.<span class="f">DefaultStyles</span>()
+	styles.<span class="t">Selected</span> = styles.<span class="t">Selected</span>.<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#000&quot;</span>)).<span class="f">Background</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#3FB6A0&quot;</span>))
+	p := paginator.<span class="f">New</span>(paginator.<span class="f">WithPerPage</span>(<span class="n">6</span>), paginator.<span class="f">WithTotalPages</span>(<span class="n">4</span>))
+	m := model{
+		t: table.<span class="f">New</span>(table.<span class="f">WithColumns</span>(narrow), table.<span class="f">WithHeight</span>(<span class="n">7</span>), table.<span class="f">WithWidth</span>(<span class="n">20</span>),
+			table.<span class="f">WithStyles</span>(styles), table.<span class="f">WithKeyMap</span>(table.<span class="f">DefaultKeyMap</span>()), table.<span class="f">WithFocused</span>(<span class="b">true</span>)),
+		pages: p, rows: rows, help: help.<span class="f">New</span>(),
+	}
+	m.pages.<span class="t">KeyMap</span> = paginator.<span class="f">DefaultKeyMap</span>()
+	m.<span class="f">load</span>()
+	<span class="k">return</span> m
+}
+
+<span class="c">// load puts the current page of rows into the table.</span>
+<span class="k">func</span> (m *model) <span class="f">load</span>() {
+	start, end := m.pages.<span class="f">GetSliceBounds</span>(<span class="b">len</span>(m.rows))
+	m.t.<span class="f">SetRows</span>(m.<span class="f">rows</span>[start:end])
+	m.t.<span class="f">UpdateViewport</span>() <span class="c">// re-render after changing rows/columns</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="b">nil</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">if</span> k, ok := msg.(tea.<span class="t">KeyPressMsg</span>); ok {
+		<span class="k">switch</span> k.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		<span class="k">case</span> <span class="s">&quot;J&quot;</span>:
+			m.t.<span class="f">MoveDown</span>(<span class="n">3</span>)
+		<span class="k">case</span> <span class="s">&quot;K&quot;</span>:
+			m.t.<span class="f">MoveUp</span>(<span class="n">3</span>)
+		<span class="k">case</span> <span class="s">&quot;G&quot;</span>:
+			m.t.<span class="f">GotoBottom</span>()
+		<span class="k">case</span> <span class="s">&quot;w&quot;</span>:
+			m.wide = !m.wide
+			<span class="k">if</span> m.wide {
+				m.t.<span class="f">SetColumns</span>(wide)
+				m.t.<span class="f">SetWidth</span>(<span class="n">40</span>)
+				m.t.<span class="f">SetHeight</span>(<span class="n">9</span>)
+			} <span class="k">else</span> {
+				m.t.<span class="f">SetColumns</span>(narrow)
+				m.t.<span class="f">SetWidth</span>(<span class="n">20</span>)
+				m.t.<span class="f">SetHeight</span>(<span class="n">7</span>)
+			}
+		<span class="k">case</span> <span class="s">&quot;n&quot;</span>:
+			m.pages.<span class="f">NextPage</span>()
+			m.<span class="f">load</span>()
+		<span class="k">case</span> <span class="s">&quot;p&quot;</span>:
+			m.pages.<span class="f">PrevPage</span>()
+			m.<span class="f">load</span>()
+		<span class="k">default</span>:
+			<span class="k">var</span> cmd tea.<span class="t">Cmd</span>
+			m.t, cmd = m.t.<span class="f">Update</span>(msg)
+			<span class="k">return</span> m, cmd
+		}
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	info := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;page %d/%d (%d items here) • %d columns • height %d&quot;</span>,
+		m.pages.<span class="t">Page</span>+<span class="n">1</span>, m.pages.<span class="t">TotalPages</span>, m.pages.<span class="f">ItemsOnPage</span>(<span class="b">len</span>(m.rows)), <span class="b">len</span>(m.t.<span class="f">Columns</span>()), m.t.<span class="f">Height</span>())
+	<span class="k">return</span> tea.<span class="f">NewView</span>(m.t.<span class="f">View</span>() + <span class="s">&quot;\n&quot;</span> + info + <span class="s">&quot;\n&quot;</span> + m.help.<span class="f">FullHelpView</span>(m.t.<span class="t">KeyMap</span>.<span class="f">FullHelp</span>()) +
+		<span class="s">&quot;\nJ/K jump • G bottom • w wide • n/p page • q quit\n&quot;</span>)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="table_keys_help.html">← table_keys_help</a><a href="../examples.html">all examples</a><a href="list_api_tour.html">list_api_tour →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - table and paginator API: columns, sizes and paging from code
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// The table can be reshaped at runtime (SetColumns, SetWidth, SetHeight)
+// and moved from code (MoveUp/MoveDown/GotoBottom). Its KeyMap plugs into
+// help. A paginator without any UI is just page math: ItemsOnPage,
+// NextPage/PrevPage and GetSliceBounds over your own slice.
+//
+// Keys: ↑/↓ move, J/K jump 3, G bottom, w toggle wide, n/p page, q quit
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/paginator"
+	"charm.land/bubbles/v2/table"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+)
+
+var narrow = []table.Column{{Title: "#", Width: 3}, {Title: "Item", Width: 10}}
+var wide = []table.Column{{Title: "#", Width: 3}, {Title: "Item", Width: 10}, {Title: "Note", Width: 20}}
+
+type model struct {
+	t     table.Model
+	pages paginator.Model
+	rows  []table.Row
+	wide  bool
+	help  help.Model
+}
+
+func initialModel() model {
+	var rows []table.Row
+	for i := 1; i <= 23; i++ {
+		rows = append(rows, table.Row{fmt.Sprint(i), fmt.Sprintf("item %02d", i), "note for item " + fmt.Sprint(i)})
+	}
+	styles := table.DefaultStyles()
+	styles.Selected = styles.Selected.Foreground(lipgloss.Color("#000")).Background(lipgloss.Color("#3FB6A0"))
+	p := paginator.New(paginator.WithPerPage(6), paginator.WithTotalPages(4))
+	m := model{
+		t: table.New(table.WithColumns(narrow), table.WithHeight(7), table.WithWidth(20),
+			table.WithStyles(styles), table.WithKeyMap(table.DefaultKeyMap()), table.WithFocused(true)),
+		pages: p, rows: rows, help: help.New(),
+	}
+	m.pages.KeyMap = paginator.DefaultKeyMap()
+	m.load()
+	return m
+}
+
+// load puts the current page of rows into the table.
+func (m *model) load() {
+	start, end := m.pages.GetSliceBounds(len(m.rows))
+	m.t.SetRows(m.rows[start:end])
+	m.t.UpdateViewport() // re-render after changing rows/columns
+}
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		switch k.String() {
+		case "q", "ctrl+c":
+			return m, tea.Quit
+		case "J":
+			m.t.MoveDown(3)
+		case "K":
+			m.t.MoveUp(3)
+		case "G":
+			m.t.GotoBottom()
+		case "w":
+			m.wide = !m.wide
+			if m.wide {
+				m.t.SetColumns(wide)
+				m.t.SetWidth(40)
+				m.t.SetHeight(9)
+			} else {
+				m.t.SetColumns(narrow)
+				m.t.SetWidth(20)
+				m.t.SetHeight(7)
+			}
+		case "n":
+			m.pages.NextPage()
+			m.load()
+		case "p":
+			m.pages.PrevPage()
+			m.load()
+		default:
+			var cmd tea.Cmd
+			m.t, cmd = m.t.Update(msg)
+			return m, cmd
+		}
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	info := fmt.Sprintf("page %d/%d (%d items here) • %d columns • height %d",
+		m.pages.Page+1, m.pages.TotalPages, m.pages.ItemsOnPage(len(m.rows)), len(m.t.Columns()), m.t.Height())
+	return tea.NewView(m.t.View() + "\n" + info + "\n" + m.help.FullHelpView(m.t.KeyMap.FullHelp()) +
+		"\nJ/K jump • G bottom • w wide • n/p page • q quit\n")
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

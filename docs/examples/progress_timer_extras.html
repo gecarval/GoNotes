@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - progress timer extras</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example audio">
+<div class="exnav"><a href="progress_bar.html">← progress_bar</a><a href="../examples.html">all examples</a><a href="spinner_gallery.html">spinner_gallery →</a></div>
+<h1><span class="lib">Bubbles</span> · progress springs, timer and stopwatch state <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">The animated progress bar is a spring: WithSpringOptions (or SetSpringOptions later) changes how bouncy it is, and IsAnimating tells you when it has settled. The timer reports Timedout, the stopwatch has Running and an ID like every ticking component.</p>
+<p class="keys">Keys: +/- move the bars, s soft/stiff springs, space start/stop clock, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">stiff <span style="color:#7571f9">▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌</span><span style="color:#606060">░░░░░░░░░░░░░░░░░░</span>  49% animating=true
+soft  <span style="color:#7571f9">▌▌▌▌▌▌▌▌▌▌▌▌▌▌</span><span style="color:#606060">░░░░░░░░░░░░░░░░░░░░░</span>  41% animating=true
+
+timer 3s timed out=false
+stopwatch #1 0s running=false
+
++/- move • s swap spring • space stopwatch • q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">progress.Model</span> <span class="chip type">timer.Model</span> <span class="chip type">stopwatch.Model</span> <a class="chip audio" href="../cheatsheet.html#fn-progress-New">progress.New</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-WithWidth">progress.WithWidth</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-WithSpringOptions">progress.WithSpringOptions</a> <a class="chip audio" href="../cheatsheet.html#fn-timer-New">timer.New</a> <a class="chip audio" href="../cheatsheet.html#fn-timer-WithInterval">timer.WithInterval</a> <a class="chip audio" href="../cheatsheet.html#fn-stopwatch-New">stopwatch.New</a> <span class="chip type">tea.Cmd</span> <a class="chip audio" href="../cheatsheet.html#fn-tea-Batch">tea.Batch</a> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip audio" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">progress.FrameMsg</span> <span class="chip type">tea.View</span> <a class="chip audio" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip audio" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-IncrPercent">progress.IncrPercent</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-DecrPercent">progress.DecrPercent</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-SetSpringOptions">progress.SetSpringOptions</a> <a class="chip audio" href="../cheatsheet.html#fn-stopwatch-Toggle">stopwatch.Toggle</a> <a class="chip audio" href="../cheatsheet.html#fn-timer-Toggle">timer.Toggle</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-Update">progress.Update</a> <a class="chip audio" href="../cheatsheet.html#fn-stopwatch-Update">stopwatch.Update</a> <a class="chip audio" href="../cheatsheet.html#fn-timer-Update">timer.Update</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-View">progress.View</a> <a class="chip audio" href="../cheatsheet.html#fn-stopwatch-View">stopwatch.View</a> <a class="chip audio" href="../cheatsheet.html#fn-timer-View">timer.View</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-IsAnimating">progress.IsAnimating</a> <a class="chip audio" href="../cheatsheet.html#fn-timer-Timedout">timer.Timedout</a> <a class="chip audio" href="../cheatsheet.html#fn-stopwatch-ID">stopwatch.ID</a> <a class="chip audio" href="../cheatsheet.html#fn-timer-ID">timer.ID</a> <a class="chip audio" href="../cheatsheet.html#fn-stopwatch-Running">stopwatch.Running</a> <a class="chip audio" href="../cheatsheet.html#fn-timer-Running">timer.Running</a> <a class="chip audio" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir progress_timer_extras &amp;&amp; cd progress_timer_extras
+go mod init progress_timer_extras
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89</pre><pre class="code"><code><span class="c">// Bubbles example - progress springs, timer and stopwatch state</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// The animated progress bar is a spring: WithSpringOptions (or</span>
+<span class="c">// SetSpringOptions later) changes how bouncy it is, and IsAnimating tells</span>
+<span class="c">// you when it has settled. The timer reports Timedout, the stopwatch has</span>
+<span class="c">// Running and an ID like every ticking component.</span>
+<span class="c">//</span>
+<span class="c">// Keys: +/- move the bars, s soft/stiff springs, space start/stop clock, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/progress&quot;</span>
+	<span class="s">&quot;charm.land/bubbles/v2/stopwatch&quot;</span>
+	<span class="s">&quot;charm.land/bubbles/v2/timer&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	stiff, soft progress.<span class="t">Model</span>
+	t           timer.<span class="t">Model</span>
+	sw          stopwatch.<span class="t">Model</span>
+	springy     <span class="b">bool</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	<span class="k">return</span> model{
+		stiff: progress.<span class="f">New</span>(progress.<span class="f">WithWidth</span>(<span class="n">40</span>), progress.<span class="f">WithSpringOptions</span>(<span class="n">30</span>, <span class="n">1</span>)),
+		soft:  progress.<span class="f">New</span>(progress.<span class="f">WithWidth</span>(<span class="n">40</span>), progress.<span class="f">WithSpringOptions</span>(<span class="n">6</span>, <span class="n">0.2</span>)),
+		t:     timer.<span class="f">New</span>(<span class="n">3</span>*time.<span class="t">Second</span>, timer.<span class="f">WithInterval</span>(<span class="n">100</span>*time.<span class="t">Millisecond</span>)),
+		sw:    stopwatch.<span class="f">New</span>(),
+	}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> {
+	<span class="k">return</span> tea.<span class="f">Batch</span>(m.stiff.<span class="f">Init</span>(), m.soft.<span class="f">Init</span>(), m.t.<span class="f">Init</span>()) <span class="c">// progress.Init is a no-op, but harmless</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">switch</span> msg := msg.(<span class="k">type</span>) {
+	<span class="k">case</span> tea.<span class="t">KeyPressMsg</span>:
+		<span class="k">switch</span> msg.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;+&quot;</span>, <span class="s">&quot;=&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="f">Batch</span>(m.stiff.<span class="f">IncrPercent</span>(<span class="n">0.25</span>), m.soft.<span class="f">IncrPercent</span>(<span class="n">0.25</span>))
+		<span class="k">case</span> <span class="s">&quot;-&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="f">Batch</span>(m.stiff.<span class="f">DecrPercent</span>(<span class="n">0.25</span>), m.soft.<span class="f">DecrPercent</span>(<span class="n">0.25</span>))
+		<span class="k">case</span> <span class="s">&quot;s&quot;</span>:
+			m.springy = !m.springy
+			<span class="k">if</span> m.springy {
+				m.stiff.<span class="f">SetSpringOptions</span>(<span class="n">6</span>, <span class="n">0.2</span>)
+			} <span class="k">else</span> {
+				m.stiff.<span class="f">SetSpringOptions</span>(<span class="n">30</span>, <span class="n">1</span>)
+			}
+			<span class="k">return</span> m, <span class="b">nil</span>
+		<span class="k">case</span> <span class="s">&quot;space&quot;</span>:
+			<span class="k">return</span> m, m.sw.<span class="f">Toggle</span>()
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		}
+	<span class="k">case</span> progress.<span class="t">FrameMsg</span>:
+		<span class="k">var</span> c1, c2 tea.<span class="t">Cmd</span>
+		m.stiff, c1 = m.stiff.<span class="f">Update</span>(msg)
+		m.soft, c2 = m.soft.<span class="f">Update</span>(msg)
+		<span class="k">return</span> m, tea.<span class="f">Batch</span>(c1, c2)
+	}
+	<span class="k">var</span> c1, c2 tea.<span class="t">Cmd</span>
+	m.t, c1 = m.t.<span class="f">Update</span>(msg)
+	m.sw, c2 = m.sw.<span class="f">Update</span>(msg)
+	<span class="k">return</span> m, tea.<span class="f">Batch</span>(c1, c2)
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	<span class="k">return</span> tea.<span class="f">NewView</span>(fmt.<span class="f">Sprintf</span>(
+		<span class="s">&quot;stiff %s animating=%v\nsoft  %s animating=%v\n\ntimer %s timed out=%v\nstopwatch #%d %s running=%v\n\n+/- move • s swap spring • space stopwatch • q quit\n&quot;</span>,
+		m.stiff.<span class="f">View</span>(), m.stiff.<span class="f">IsAnimating</span>(), m.soft.<span class="f">View</span>(), m.soft.<span class="f">IsAnimating</span>(),
+		m.t.<span class="f">View</span>(), m.t.<span class="f">Timedout</span>(), m.sw.<span class="f">ID</span>(), m.sw.<span class="f">View</span>(), m.sw.<span class="f">Running</span>()))
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="progress_bar.html">← progress_bar</a><a href="../examples.html">all examples</a><a href="spinner_gallery.html">spinner_gallery →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - progress springs, timer and stopwatch state
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// The animated progress bar is a spring: WithSpringOptions (or
+// SetSpringOptions later) changes how bouncy it is, and IsAnimating tells
+// you when it has settled. The timer reports Timedout, the stopwatch has
+// Running and an ID like every ticking component.
+//
+// Keys: +/- move the bars, s soft/stiff springs, space start/stop clock, q quit
+package main
+
+import (
+	"fmt"
+	"os"
+	"time"
+
+	"charm.land/bubbles/v2/progress"
+	"charm.land/bubbles/v2/stopwatch"
+	"charm.land/bubbles/v2/timer"
+	tea "charm.land/bubbletea/v2"
+)
+
+type model struct {
+	stiff, soft progress.Model
+	t           timer.Model
+	sw          stopwatch.Model
+	springy     bool
+}
+
+func initialModel() model {
+	return model{
+		stiff: progress.New(progress.WithWidth(40), progress.WithSpringOptions(30, 1)),
+		soft:  progress.New(progress.WithWidth(40), progress.WithSpringOptions(6, 0.2)),
+		t:     timer.New(3*time.Second, timer.WithInterval(100*time.Millisecond)),
+		sw:    stopwatch.New(),
+	}
+}
+
+func (m model) Init() tea.Cmd {
+	return tea.Batch(m.stiff.Init(), m.soft.Init(), m.t.Init()) // progress.Init is a no-op, but harmless
+}
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyPressMsg:
+		switch msg.String() {
+		case "+", "=":
+			return m, tea.Batch(m.stiff.IncrPercent(0.25), m.soft.IncrPercent(0.25))
+		case "-":
+			return m, tea.Batch(m.stiff.DecrPercent(0.25), m.soft.DecrPercent(0.25))
+		case "s":
+			m.springy = !m.springy
+			if m.springy {
+				m.stiff.SetSpringOptions(6, 0.2)
+			} else {
+				m.stiff.SetSpringOptions(30, 1)
+			}
+			return m, nil
+		case "space":
+			return m, m.sw.Toggle()
+		case "q", "ctrl+c":
+			return m, tea.Quit
+		}
+	case progress.FrameMsg:
+		var c1, c2 tea.Cmd
+		m.stiff, c1 = m.stiff.Update(msg)
+		m.soft, c2 = m.soft.Update(msg)
+		return m, tea.Batch(c1, c2)
+	}
+	var c1, c2 tea.Cmd
+	m.t, c1 = m.t.Update(msg)
+	m.sw, c2 = m.sw.Update(msg)
+	return m, tea.Batch(c1, c2)
+}
+
+func (m model) View() tea.View {
+	return tea.NewView(fmt.Sprintf(
+		"stiff %s animating=%v\nsoft  %s animating=%v\n\ntimer %s timed out=%v\nstopwatch #%d %s running=%v\n\n+/- move • s swap spring • space stopwatch • q quit\n",
+		m.stiff.View(), m.stiff.IsAnimating(), m.soft.View(), m.soft.IsAnimating(),
+		m.t.View(), m.t.Timedout(), m.sw.ID(), m.sw.View(), m.sw.Running()))
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>
