@@ -10,19 +10,22 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		var cmd tea.Cmd
+		var handled bool
 		cmds := make([]tea.Cmd, 0, 5)
-		cmd = modelStateMachine(&m, msg.String())
+		cmd, handled = modelStateMachine(&m, msg.String())
 		cmds = append(cmds, cmd)
-		m.textinput, cmd = m.textinput.Update(msg)
-		cmds = append(cmds, cmd)
-		m.textarea, cmd = m.textarea.Update(msg)
-		cmds = append(cmds, cmd)
+		if !handled {
+			m.textinput, cmd = m.textinput.Update(msg)
+			cmds = append(cmds, cmd)
+			m.textarea, cmd = m.textarea.Update(msg)
+			cmds = append(cmds, cmd)
+		}
 		return m, tea.Batch(cmds...)
 	}
 	return m, nil
 }
 
-func modelStateMachine(m *model, key string) tea.Cmd {
+func modelStateMachine(m *model, key string) (tea.Cmd, bool) {
 	switch m.state {
 	case listView:
 		return listViewUpdate(m, key)
@@ -31,29 +34,31 @@ func modelStateMachine(m *model, key string) tea.Cmd {
 	case bodyView:
 		return bodyViewUpdate(m, key)
 	}
-	return nil
+	return nil, false
 }
 
-func listViewUpdate(m *model, key string) tea.Cmd {
+func listViewUpdate(m *model, key string) (tea.Cmd, bool) {
 	switch key {
 	case "ctrl+c":
-		return tea.Quit
+		return tea.Quit, true
 	case "n":
 		m.state = titleView
 		m.currNote = Note{}
 		m.textinput.SetValue("")
 		m.textarea.SetValue("")
 		m.textinput.Focus()
+		return nil, true
 	}
-	return nil
+	return nil, false
 }
 
-func titleViewUpdate(m *model, key string) tea.Cmd {
+func titleViewUpdate(m *model, key string) (tea.Cmd, bool) {
 	switch key {
 	case "ctrl+c":
 		m.textarea.Blur()
 		m.textinput.Blur()
 		m.state = listView
+		return nil, true
 	case "enter":
 		if m.textinput.Value() != "" {
 			m.state = bodyView
@@ -61,24 +66,28 @@ func titleViewUpdate(m *model, key string) tea.Cmd {
 			m.textinput.Blur()
 			m.textarea.SetValue("")
 			m.textarea.Focus()
+			return nil, true
 		}
 	}
-	return nil
+	return nil, false
 }
 
-func bodyViewUpdate(m *model, key string) tea.Cmd {
+func bodyViewUpdate(m *model, key string) (tea.Cmd, bool) {
 	switch key {
 	case "ctrl+c":
 		m.state = titleView
 		m.textarea.Blur()
 		m.textinput.Focus()
+		return nil, true
 	case "ctrl+s":
 		m.currNote.body = m.textarea.Value()
 		if err := m.store.SaveNote(&m.currNote); err != nil {
 			log.Fatalf("Error: %v", err)
 		}
+		return nil, true
 	case "ctrl+z":
 		m.textarea.SetValue(m.currNote.body)
+		return nil, true
 	}
-	return nil
+	return nil, false
 }
