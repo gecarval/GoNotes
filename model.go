@@ -8,15 +8,16 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
+type modelState uint
+
 const (
-	listView uint = iota
+	listView modelState = iota
 	titleView
 	bodyView
 )
 
 type model struct {
-	state     uint
-	statefunc []func()
+	state     modelState
 	store     *Store
 	notes     []Note
 	currNote  Note
