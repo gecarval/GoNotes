@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example text">
-<div class="exnav"><a href="table_interactive.html">← table_interactive</a><a href="../examples.html">all examples</a><a href="key_help.html">key_help →</a></div>
+<div class="exnav"><a href="list_api_tour.html">← list_api_tour</a><a href="../examples.html">all examples</a><a href="list_advanced.html">list_advanced →</a></div>
 <h1><span class="lib">Bubbles</span> · list with a custom ItemDelegate <span class="difficulty">⭐⭐⭐☆</span></h1>
 <p class="exdesc">An ItemDelegate decides how ONE item is drawn (Render), how tall it is (Height), the gap between items (Spacing) and item-level keys (Update). Here: a compact one-line &quot;todo&quot; list where space toggles done.</p>
 <p class="keys">Keys: ↑/↓ move, space toggle, q quit</p>
@@ -51,7 +55,7 @@ function toggleDarkMode() {
 <pre class="runbox">mkdir list_custom_delegate &amp;&amp; cd list_custom_delegate
 go mod init list_custom_delegate
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2 charm.land/lipgloss/v2@v2.0.6 charm.land/bubbles/v2@v2.2.2
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -264,7 +268,7 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="table_interactive.html">← table_interactive</a><a href="../examples.html">all examples</a><a href="key_help.html">key_help →</a></div>
+<div class="exnav"><a href="list_api_tour.html">← list_api_tour</a><a href="../examples.html">all examples</a><a href="list_advanced.html">list_advanced →</a></div>
 <script type="text/plain" id="rawsrc">// Bubbles example - list with a custom ItemDelegate
 //
 // Example complexity rating: [★★★☆] 3/4

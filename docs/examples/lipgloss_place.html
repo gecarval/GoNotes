@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example shapes">
-<div class="exnav"><a href="lipgloss_join.html">← lipgloss_join</a><a href="../examples.html">all examples</a><a href="lipgloss_responsive.html">lipgloss_responsive →</a></div>
+<div class="exnav"><a href="lipgloss_join.html">← lipgloss_join</a><a href="../examples.html">all examples</a><a href="lipgloss_style_api.html">lipgloss_style_api →</a></div>
 <h1><span class="lib">Lip Gloss</span> · centering a dialog with Place (inside Bubble Tea) <span class="difficulty">⭐⭐☆☆</span></h1>
 <p class="exdesc">lipgloss.Place puts a block inside a width×height area at a given position, filling the rest with whitespace. Combined with tea.WindowSizeMsg it keeps a dialog centered while the terminal resizes.</p>
 <p class="keys">Keys: left/right choose, enter confirm, q quit</p>
@@ -62,7 +66,7 @@ function toggleDarkMode() {
 <pre class="runbox">mkdir lipgloss_place &amp;&amp; cd lipgloss_place
 go mod init lipgloss_place
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2 charm.land/lipgloss/v2@v2.0.6
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -241,7 +245,7 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="lipgloss_join.html">← lipgloss_join</a><a href="../examples.html">all examples</a><a href="lipgloss_responsive.html">lipgloss_responsive →</a></div>
+<div class="exnav"><a href="lipgloss_join.html">← lipgloss_join</a><a href="../examples.html">all examples</a><a href="lipgloss_style_api.html">lipgloss_style_api →</a></div>
 <script type="text/plain" id="rawsrc">// Lip Gloss example - centering a dialog with Place (inside Bubble Tea)
 //
 // Example complexity rating: [★★☆☆] 2/4

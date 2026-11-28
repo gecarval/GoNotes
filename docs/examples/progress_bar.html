@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example audio">
-<div class="exnav"><a href="spinner_basic.html">← spinner_basic</a><a href="../examples.html">all examples</a><a href="timer_stopwatch.html">timer_stopwatch →</a></div>
+<div class="exnav"><a href="spinner_basic.html">← spinner_basic</a><a href="../examples.html">all examples</a><a href="progress_timer_extras.html">progress_timer_extras →</a></div>
 <h1><span class="lib">Bubbles</span> · animated progress bar <span class="difficulty">⭐⭐☆☆</span></h1>
 <p class="exdesc">progress.SetPercent returns a Cmd that animates the bar (spring physics) by sending progress.FrameMsg. You must forward FrameMsg to the bar&#x27;s Update, or the animation freezes. Progress itself comes from a tea.Tick loop here.</p>
 <p class="keys">Keys: q quit</p>
@@ -44,7 +48,7 @@ function toggleDarkMode() {
 <pre class="runbox">mkdir progress_bar &amp;&amp; cd progress_bar
 go mod init progress_bar
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2 charm.land/bubbles/v2@v2.2.2
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -183,7 +187,7 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="spinner_basic.html">← spinner_basic</a><a href="../examples.html">all examples</a><a href="timer_stopwatch.html">timer_stopwatch →</a></div>
+<div class="exnav"><a href="spinner_basic.html">← spinner_basic</a><a href="../examples.html">all examples</a><a href="progress_timer_extras.html">progress_timer_extras →</a></div>
 <script type="text/plain" id="rawsrc">// Bubbles example - animated progress bar
 //
 // Example complexity rating: [★★☆☆] 2/4

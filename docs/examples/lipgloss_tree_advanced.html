@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - lipgloss tree advanced</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example shaders">
+<div class="exnav"><a href="lipgloss_table_list_tree_api.html">← lipgloss_table_list_tree_api</a><a href="../examples.html">all examples</a><a href="lipgloss_table_advanced.html">lipgloss_table_advanced →</a></div>
+<h1><span class="lib">Lip Gloss</span> · trees and lists: custom enumerators and styles per item <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">Enumerators are plain functions (items, index) -&gt; prefix, so you can invent your own (checkboxes here). StyleFuncs style each item by index. Hide removes a subtree; Offset shows only part of the children.</p>
+
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">[x] <span style="opacity:.55;text-decoration:line-through">W</span><span style="opacity:.55;text-decoration:line-through">r</span><span style="opacity:.55;text-decoration:line-through">i</span><span style="opacity:.55;text-decoration:line-through">t</span><span style="opacity:.55;text-decoration:line-through">e</span><span style="text-decoration:line-through"> </span><span style="opacity:.55;text-decoration:line-through">R</span><span style="opacity:.55;text-decoration:line-through">E</span><span style="opacity:.55;text-decoration:line-through">A</span><span style="opacity:.55;text-decoration:line-through">D</span><span style="opacity:.55;text-decoration:line-through">M</span><span style="opacity:.55;text-decoration:line-through">E</span>
+[ ] Add tests
+[x] <span style="opacity:.55;text-decoration:line-through">T</span><span style="opacity:.55;text-decoration:line-through">a</span><span style="opacity:.55;text-decoration:line-through">g</span><span style="text-decoration:line-through"> </span><span style="opacity:.55;text-decoration:line-through">r</span><span style="opacity:.55;text-decoration:line-through">e</span><span style="opacity:.55;text-decoration:line-through">l</span><span style="opacity:.55;text-decoration:line-through">e</span><span style="opacity:.55;text-decoration:line-through">a</span><span style="opacity:.55;text-decoration:line-through">s</span><span style="opacity:.55;text-decoration:line-through">e</span>
+[ ] Announce
+
+project
+├── src
+│   ├── b.go
+│   ╰── c.go
+├── <span style="color:#5aa7de">go.mod</span>
+╰── notes.txt</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Items">lipgloss/list.Items</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-New">lipgloss/list.New</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Root">lipgloss/tree.Root</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-NewLeaf">lipgloss/tree.NewLeaf</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-RoundedEnumerator">lipgloss/tree.RoundedEnumerator</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Children">lipgloss/tree.Children</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Enumerator">lipgloss/list.Enumerator</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Enumerator">lipgloss/tree.Enumerator</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-ItemStyleFunc">lipgloss/list.ItemStyleFunc</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-ItemStyleFunc">lipgloss/tree.ItemStyleFunc</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-Strikethrough">lipgloss.Strikethrough</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-Faint">lipgloss.Faint</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-Println">lipgloss.Println</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Child">lipgloss/tree.Child</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Hide">lipgloss/list.Hide</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Hide">lipgloss/tree.Hide</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Offset">lipgloss/list.Offset</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Offset">lipgloss/tree.Offset</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-At">lipgloss/tree.At</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Value">lipgloss/list.Value</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Value">lipgloss/tree.Value</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir lipgloss_tree_advanced &amp;&amp; cd lipgloss_tree_advanced
+go mod init lipgloss_tree_advanced
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47</pre><pre class="code"><code><span class="c">// Lip Gloss example - trees and lists: custom enumerators and styles per item</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// Enumerators are plain functions (items, index) -&gt; prefix, so you can</span>
+<span class="c">// invent your own (checkboxes here). StyleFuncs style each item by index.</span>
+<span class="c">// Hide removes a subtree; Offset shows only part of the children.</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2/list&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2/tree&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	done := <span class="k">map</span>[<span class="b">int</span>]<span class="b">bool</span>{<span class="n">0</span>: <span class="b">true</span>, <span class="n">2</span>: <span class="b">true</span>}
+	checkbox := <span class="k">func</span>(_ list.<span class="t">Items</span>, i <span class="b">int</span>) <span class="b">string</span> {
+		<span class="k">if</span> <span class="f">done</span>[i] {
+			<span class="k">return</span> <span class="s">&quot;[x]&quot;</span>
+		}
+		<span class="k">return</span> <span class="s">&quot;[ ]&quot;</span>
+	}
+	todos := list.<span class="f">New</span>(<span class="s">&quot;Write README&quot;</span>, <span class="s">&quot;Add tests&quot;</span>, <span class="s">&quot;Tag release&quot;</span>, <span class="s">&quot;Announce&quot;</span>).
+		<span class="f">Enumerator</span>(checkbox).
+		<span class="f">ItemStyleFunc</span>(<span class="k">func</span>(_ list.<span class="t">Items</span>, i <span class="b">int</span>) lipgloss.<span class="t">Style</span> {
+			<span class="k">if</span> <span class="f">done</span>[i] {
+				<span class="k">return</span> lipgloss.<span class="f">NewStyle</span>().<span class="f">Strikethrough</span>(<span class="b">true</span>).<span class="f">Faint</span>(<span class="b">true</span>)
+			}
+			<span class="k">return</span> lipgloss.<span class="f">NewStyle</span>()
+		})
+	lipgloss.<span class="f">Println</span>(todos)
+	lipgloss.<span class="f">Println</span>()
+
+	secret := tree.<span class="f">Root</span>(<span class="s">&quot;.git&quot;</span>).<span class="f">Child</span>(<span class="s">&quot;objects&quot;</span>, <span class="s">&quot;refs&quot;</span>).<span class="f">Hide</span>(<span class="b">true</span>)                    <span class="c">// not rendered</span>
+	src := tree.<span class="f">Root</span>(<span class="s">&quot;src&quot;</span>).<span class="f">Child</span>(<span class="s">&quot;a.go&quot;</span>, <span class="s">&quot;b.go&quot;</span>, <span class="s">&quot;c.go&quot;</span>, <span class="s">&quot;d.go&quot;</span>, <span class="s">&quot;e.go&quot;</span>).<span class="f">Offset</span>(<span class="n">1</span>, <span class="n">2</span>) <span class="c">// skip first, last 2</span>
+	t := tree.<span class="f">Root</span>(<span class="s">&quot;project&quot;</span>).
+		<span class="f">Child</span>(secret, src, <span class="s">&quot;go.mod&quot;</span>, tree.<span class="f">NewLeaf</span>(<span class="s">&quot;notes.txt&quot;</span>, <span class="b">false</span>)).
+		<span class="f">Enumerator</span>(tree.<span class="t">RoundedEnumerator</span>).
+		<span class="f">ItemStyleFunc</span>(<span class="k">func</span>(c tree.<span class="t">Children</span>, i <span class="b">int</span>) lipgloss.<span class="t">Style</span> {
+			<span class="k">if</span> c.<span class="f">At</span>(i).<span class="f">Value</span>() == <span class="s">&quot;go.mod&quot;</span> {
+				<span class="k">return</span> lipgloss.<span class="f">NewStyle</span>().<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#5AA7DE&quot;</span>))
+			}
+			<span class="k">return</span> lipgloss.<span class="f">NewStyle</span>()
+		})
+	lipgloss.<span class="f">Println</span>(t)
+}</code></pre></div>
+<div class="exnav"><a href="lipgloss_table_list_tree_api.html">← lipgloss_table_list_tree_api</a><a href="../examples.html">all examples</a><a href="lipgloss_table_advanced.html">lipgloss_table_advanced →</a></div>
+<script type="text/plain" id="rawsrc">// Lip Gloss example - trees and lists: custom enumerators and styles per item
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// Enumerators are plain functions (items, index) -> prefix, so you can
+// invent your own (checkboxes here). StyleFuncs style each item by index.
+// Hide removes a subtree; Offset shows only part of the children.
+package main
+
+import (
+	"charm.land/lipgloss/v2"
+	"charm.land/lipgloss/v2/list"
+	"charm.land/lipgloss/v2/tree"
+)
+
+func main() {
+	done := map[int]bool{0: true, 2: true}
+	checkbox := func(_ list.Items, i int) string {
+		if done[i] {
+			return "[x]"
+		}
+		return "[ ]"
+	}
+	todos := list.New("Write README", "Add tests", "Tag release", "Announce").
+		Enumerator(checkbox).
+		ItemStyleFunc(func(_ list.Items, i int) lipgloss.Style {
+			if done[i] {
+				return lipgloss.NewStyle().Strikethrough(true).Faint(true)
+			}
+			return lipgloss.NewStyle()
+		})
+	lipgloss.Println(todos)
+	lipgloss.Println()
+
+	secret := tree.Root(".git").Child("objects", "refs").Hide(true)                    // not rendered
+	src := tree.Root("src").Child("a.go", "b.go", "c.go", "d.go", "e.go").Offset(1, 2) // skip first, last 2
+	t := tree.Root("project").
+		Child(secret, src, "go.mod", tree.NewLeaf("notes.txt", false)).
+		Enumerator(tree.RoundedEnumerator).
+		ItemStyleFunc(func(c tree.Children, i int) lipgloss.Style {
+			if c.At(i).Value() == "go.mod" {
+				return lipgloss.NewStyle().Foreground(lipgloss.Color("#5AA7DE"))
+			}
+			return lipgloss.NewStyle()
+		})
+	lipgloss.Println(t)
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

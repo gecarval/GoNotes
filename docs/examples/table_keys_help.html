@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - table keys help</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example text">
+<div class="exnav"><a href="table_interactive.html">← table_interactive</a><a href="../examples.html">all examples</a><a href="table_paginator_api.html">table_paginator_api →</a></div>
+<h1><span class="lib">Bubbles</span> · table: load from text, move programmatically, help <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">FromValues parses CSV-like text straight into rows. MoveUp/MoveDown, GotoTop/GotoBottom and SetCursor move the selection from code (for jump keys). The table&#x27;s KeyMap works with help.Model, and HelpView renders it in one call.</p>
+<p class="keys">Keys: ↑/↓ pgup/pgdn g/G move, 1-9 jump to row, s sort by score, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full"> <span style="font-weight:bold">Name    </span>  <span style="font-weight:bold">Score </span>  <span style="font-weight:bold">City      </span> 
+ Eve       99      Coimbra    
+<span style="color:#ff87d7;font-weight:bold"> Ada       95      Lisbon     </span>
+ Hana      90      Leiria     
+ Chen      88      Braga      
+ Finn      81      Aveiro     
+
+row 2 of 8
+<span style="color:#626262">↑/k</span> <span style="color:#4a4a4a">up</span><span style="color:#3c3c3c"> • </span><span style="color:#626262">↓/j</span> <span style="color:#4a4a4a">down</span>
+1-9 jump • s sort • q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">table.Model</span> <a class="chip text" href="../cheatsheet.html#fn-table-New">table.New</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithColumns">table.WithColumns</a> <span class="chip type">table.Column</span> <a class="chip text" href="../cheatsheet.html#fn-table-WithHeight">table.WithHeight</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithWidth">table.WithWidth</a> <a class="chip text" href="../cheatsheet.html#fn-table-WithFocused">table.WithFocused</a> <span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip text" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip text" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip text" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip text" href="../cheatsheet.html#fn-table-FromValues">table.FromValues</a> <a class="chip text" href="../cheatsheet.html#fn-table-SetCursor">table.SetCursor</a> <a class="chip text" href="../cheatsheet.html#fn-table-Rows">table.Rows</a> <a class="chip text" href="../cheatsheet.html#fn-table-SetRows">table.SetRows</a> <a class="chip text" href="../cheatsheet.html#fn-table-GotoTop">table.GotoTop</a> <a class="chip text" href="../cheatsheet.html#fn-table-Update">table.Update</a> <a class="chip text" href="../cheatsheet.html#fn-table-View">table.View</a> <a class="chip text" href="../cheatsheet.html#fn-table-Cursor">table.Cursor</a> <a class="chip text" href="../cheatsheet.html#fn-table-HelpView">table.HelpView</a> <a class="chip text" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir table_keys_help &amp;&amp; cd table_keys_help
+go mod init table_keys_help
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83</pre><pre class="code"><code><span class="c">// Bubbles example - table: load from text, move programmatically, help</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// FromValues parses CSV-like text straight into rows. MoveUp/MoveDown,</span>
+<span class="c">// GotoTop/GotoBottom and SetCursor move the selection from code (for</span>
+<span class="c">// jump keys). The table&#x27;s KeyMap works with help.Model, and HelpView</span>
+<span class="c">// renders it in one call.</span>
+<span class="c">//</span>
+<span class="c">// Keys: ↑/↓ pgup/pgdn g/G move, 1-9 jump to row, s sort by score, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;sort&quot;</span>
+	<span class="s">&quot;strconv&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/table&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">const</span> csv = <span class="s">`Ada,95,Lisbon
+Bob,72,Porto
+Chen,88,Braga
+Dana,64,Faro
+Eve,99,Coimbra
+Finn,81,Aveiro
+Gus,58,Évora
+Hana,90,Leiria`</span>
+
+<span class="k">type</span> model <span class="k">struct</span>{ t table.<span class="t">Model</span> }
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	t := table.<span class="f">New</span>(
+		table.<span class="f">WithColumns</span>([]table.<span class="t">Column</span>{{Title: <span class="s">&quot;Name&quot;</span>, Width: <span class="n">8</span>}, {Title: <span class="s">&quot;Score&quot;</span>, Width: <span class="n">6</span>}, {Title: <span class="s">&quot;City&quot;</span>, Width: <span class="n">10</span>}}),
+		table.<span class="f">WithHeight</span>(<span class="n">6</span>),
+		table.<span class="f">WithWidth</span>(<span class="n">30</span>), <span class="c">// without a width the table draws no rows</span>
+		table.<span class="f">WithFocused</span>(<span class="b">true</span>),
+	)
+	t.<span class="f">FromValues</span>(csv, <span class="s">&quot;,&quot;</span>) <span class="c">// one row per line, cells split by &quot;,&quot;</span>
+	<span class="k">return</span> model{t: t}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="b">nil</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">if</span> k, ok := msg.(tea.<span class="t">KeyPressMsg</span>); ok {
+		<span class="k">switch</span> s := k.<span class="f">String</span>(); {
+		<span class="k">case</span> s == <span class="s">&quot;q&quot;</span> || s == <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		<span class="k">case</span> <span class="b">len</span>(s) == <span class="n">1</span> &amp;&amp; s &gt;= <span class="s">&quot;1&quot;</span> &amp;&amp; s &lt;= <span class="s">&quot;9&quot;</span>:
+			n, _ := strconv.<span class="f">Atoi</span>(s)
+			m.t.<span class="f">SetCursor</span>(n - <span class="n">1</span>)
+			<span class="k">return</span> m, <span class="b">nil</span>
+		<span class="k">case</span> s == <span class="s">&quot;s&quot;</span>:
+			rows := m.t.<span class="f">Rows</span>()
+			sort.<span class="f">Slice</span>(rows, <span class="k">func</span>(i, j <span class="b">int</span>) <span class="b">bool</span> {
+				a, _ := strconv.<span class="f">Atoi</span>(<span class="f">rows</span>[i][<span class="n">1</span>])
+				b, _ := strconv.<span class="f">Atoi</span>(<span class="f">rows</span>[j][<span class="n">1</span>])
+				<span class="k">return</span> a &gt; b
+			})
+			m.t.<span class="f">SetRows</span>(rows)
+			m.t.<span class="f">GotoTop</span>()
+			<span class="k">return</span> m, <span class="b">nil</span>
+		}
+	}
+	<span class="k">var</span> cmd tea.<span class="t">Cmd</span>
+	m.t, cmd = m.t.<span class="f">Update</span>(msg) <span class="c">// ↑/↓ pgup/pgdn g/G are in the default KeyMap</span>
+	<span class="k">return</span> m, cmd
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	<span class="k">return</span> tea.<span class="f">NewView</span>(m.t.<span class="f">View</span>() + fmt.<span class="f">Sprintf</span>(<span class="s">&quot;\n\nrow %d of %d\n&quot;</span>, m.t.<span class="f">Cursor</span>()+<span class="n">1</span>, <span class="b">len</span>(m.t.<span class="f">Rows</span>())) +
+		m.t.<span class="f">HelpView</span>() + <span class="s">&quot;\n1-9 jump • s sort • q quit\n&quot;</span>)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="table_interactive.html">← table_interactive</a><a href="../examples.html">all examples</a><a href="table_paginator_api.html">table_paginator_api →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - table: load from text, move programmatically, help
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// FromValues parses CSV-like text straight into rows. MoveUp/MoveDown,
+// GotoTop/GotoBottom and SetCursor move the selection from code (for
+// jump keys). The table's KeyMap works with help.Model, and HelpView
+// renders it in one call.
+//
+// Keys: ↑/↓ pgup/pgdn g/G move, 1-9 jump to row, s sort by score, q quit
+package main
+
+import (
+	"fmt"
+	"os"
+	"sort"
+	"strconv"
+
+	"charm.land/bubbles/v2/table"
+	tea "charm.land/bubbletea/v2"
+)
+
+const csv = `Ada,95,Lisbon
+Bob,72,Porto
+Chen,88,Braga
+Dana,64,Faro
+Eve,99,Coimbra
+Finn,81,Aveiro
+Gus,58,Évora
+Hana,90,Leiria`
+
+type model struct{ t table.Model }
+
+func initialModel() model {
+	t := table.New(
+		table.WithColumns([]table.Column{{Title: "Name", Width: 8}, {Title: "Score", Width: 6}, {Title: "City", Width: 10}}),
+		table.WithHeight(6),
+		table.WithWidth(30), // without a width the table draws no rows
+		table.WithFocused(true),
+	)
+	t.FromValues(csv, ",") // one row per line, cells split by ","
+	return model{t: t}
+}
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		switch s := k.String(); {
+		case s == "q" || s == "ctrl+c":
+			return m, tea.Quit
+		case len(s) == 1 && s >= "1" && s <= "9":
+			n, _ := strconv.Atoi(s)
+			m.t.SetCursor(n - 1)
+			return m, nil
+		case s == "s":
+			rows := m.t.Rows()
+			sort.Slice(rows, func(i, j int) bool {
+				a, _ := strconv.Atoi(rows[i][1])
+				b, _ := strconv.Atoi(rows[j][1])
+				return a > b
+			})
+			m.t.SetRows(rows)
+			m.t.GotoTop()
+			return m, nil
+		}
+	}
+	var cmd tea.Cmd
+	m.t, cmd = m.t.Update(msg) // ↑/↓ pgup/pgdn g/G are in the default KeyMap
+	return m, cmd
+}
+
+func (m model) View() tea.View {
+	return tea.NewView(m.t.View() + fmt.Sprintf("\n\nrow %d of %d\n", m.t.Cursor()+1, len(m.t.Rows())) +
+		m.t.HelpView() + "\n1-9 jump • s sort • q quit\n")
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

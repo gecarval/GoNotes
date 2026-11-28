@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - textinput suggestions</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example textures">
+<div class="exnav"><a href="textinput_api_tour.html">← textinput_api_tour</a><a href="../examples.html">all examples</a><a href="textarea_cursor_api.html">textarea_cursor_api →</a></div>
+<h1><span class="lib">Bubbles</span> · textinput: suggestions, validation and styles <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">SetSuggestions + ShowSuggestions give inline autocompletion (tab accepts, ctrl+n / ctrl+p cycle). Validate runs on every edit and stores the result in Err. Styles changes colors for the focused and blurred states, and KeyMap lets you rebind any editing key.</p>
+<p class="keys">Keys: type, tab accept suggestion, ctrl+n/ctrl+p cycle, enter submit, esc quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">
+<span style="color:#6fbf73">$ </span>git ch<span style="color:#1e1e1e;background:#e5e5e5">e</span><span style="color:#5a5a5a">ckout</span>                             
+
+matches: 1 • cursor at 6 • current: &quot;git checkout&quot;
+tab/→ accept • ctrl+n/p cycle • enter run • esc quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">textinput.Model</span> <a class="chip textures" href="../cheatsheet.html#fn-textinput-New">textinput.New</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-DefaultStyles">textinput.DefaultStyles</a> <a class="chip textures" href="../cheatsheet.html#fn-key-NewBinding">key.NewBinding</a> <a class="chip textures" href="../cheatsheet.html#fn-key-WithKeys">key.WithKeys</a> <span class="chip type">tea.Cmd</span> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Blink">textinput.Blink</a> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip textures" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip textures" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip textures" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-SetSuggestions">textinput.SetSuggestions</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-SetWidth">textinput.SetWidth</a> <a class="chip textures" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip textures" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip textures" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-SetStyles">textinput.SetStyles</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Focus">textinput.Focus</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Value">textinput.Value</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Reset">textinput.Reset</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Update">textinput.Update</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-View">textinput.View</a> <a class="chip textures" href="../cheatsheet.html#fn-lipgloss-Render">lipgloss.Render</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-MatchedSuggestions">textinput.MatchedSuggestions</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Position">textinput.Position</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-CurrentSuggestion">textinput.CurrentSuggestion</a> <a class="chip textures" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir textinput_suggestions &amp;&amp; cd textinput_suggestions
+go mod init textinput_suggestions
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97</pre><pre class="code"><code><span class="c">// Bubbles example - textinput: suggestions, validation and styles</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// SetSuggestions + ShowSuggestions give inline autocompletion (tab accepts,</span>
+<span class="c">// ctrl+n / ctrl+p cycle). Validate runs on every edit and stores the</span>
+<span class="c">// result in Err. Styles changes colors for the focused and blurred states,</span>
+<span class="c">// and KeyMap lets you rebind any editing key.</span>
+<span class="c">//</span>
+<span class="c">// Keys: type, tab accept suggestion, ctrl+n/ctrl+p cycle, enter submit, esc quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/key&quot;</span>
+	<span class="s">&quot;charm.land/bubbles/v2/textinput&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+)
+
+<span class="k">var</span> commands = []<span class="b">string</span>{<span class="s">&quot;git status&quot;</span>, <span class="s">&quot;git commit&quot;</span>, <span class="s">&quot;git checkout&quot;</span>, <span class="s">&quot;git push&quot;</span>, <span class="s">&quot;go build&quot;</span>, <span class="s">&quot;go test&quot;</span>, <span class="s">&quot;go vet&quot;</span>, <span class="s">&quot;go mod tidy&quot;</span>}
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	input  textinput.<span class="t">Model</span>
+	ran    []<span class="b">string</span>
+	errMsg lipgloss.<span class="t">Style</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	in := textinput.<span class="f">New</span>()
+	in.<span class="t">Prompt</span> = <span class="s">&quot;$ &quot;</span>
+	in.<span class="t">Placeholder</span> = <span class="s">&quot;a git or go command&quot;</span>
+	in.<span class="f">SetSuggestions</span>(commands)
+	in.<span class="t">ShowSuggestions</span> = <span class="b">true</span>
+	in.<span class="t">CharLimit</span> = <span class="n">40</span>
+	in.<span class="f">SetWidth</span>(<span class="n">40</span>)
+	in.<span class="t">Validate</span> = <span class="k">func</span>(s <span class="b">string</span>) <span class="b">error</span> {
+		<span class="k">if</span> s != <span class="s">&quot;&quot;</span> &amp;&amp; !strings.<span class="f">HasPrefix</span>(s, <span class="s">&quot;git&quot;</span>) &amp;&amp; !strings.<span class="f">HasPrefix</span>(s, <span class="s">&quot;go&quot;</span>) {
+			<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;only git and go commands&quot;</span>)
+		}
+		<span class="k">return</span> <span class="b">nil</span>
+	}
+	<span class="c">// Restyle: green prompt, gray suggestion text.</span>
+	st := textinput.<span class="f">DefaultStyles</span>(<span class="b">true</span>)
+	st.<span class="t">Focused</span>.<span class="t">Prompt</span> = lipgloss.<span class="f">NewStyle</span>().<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#6FBF73&quot;</span>))
+	st.<span class="t">Focused</span>.<span class="t">Suggestion</span> = lipgloss.<span class="f">NewStyle</span>().<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#5A5A5A&quot;</span>))
+	in.<span class="f">SetStyles</span>(st)
+	<span class="c">// Rebind: also accept a suggestion with the right arrow.</span>
+	in.<span class="t">KeyMap</span>.<span class="t">AcceptSuggestion</span> = key.<span class="f">NewBinding</span>(key.<span class="f">WithKeys</span>(<span class="s">&quot;tab&quot;</span>, <span class="s">&quot;right&quot;</span>))
+	in.<span class="f">Focus</span>()
+	<span class="k">return</span> model{input: in, errMsg: lipgloss.<span class="f">NewStyle</span>().<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#E0707E&quot;</span>))}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> textinput.<span class="t">Blink</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">if</span> k, ok := msg.(tea.<span class="t">KeyPressMsg</span>); ok {
+		<span class="k">switch</span> k.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;esc&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		<span class="k">case</span> <span class="s">&quot;enter&quot;</span>:
+			<span class="k">if</span> m.input.<span class="t">Err</span> == <span class="b">nil</span> &amp;&amp; m.input.<span class="f">Value</span>() != <span class="s">&quot;&quot;</span> {
+				m.ran = <span class="b">append</span>(m.ran, m.input.<span class="f">Value</span>())
+				m.input.<span class="f">Reset</span>()
+			}
+			<span class="k">return</span> m, <span class="b">nil</span>
+		}
+	}
+	<span class="k">var</span> cmd tea.<span class="t">Cmd</span>
+	m.input, cmd = m.input.<span class="f">Update</span>(msg)
+	<span class="k">return</span> m, cmd
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	<span class="k">var</span> b strings.<span class="t">Builder</span>
+	<span class="k">for</span> _, c := <span class="k">range</span> m.ran {
+		b.<span class="f">WriteString</span>(<span class="s">&quot;✔ &quot;</span> + c + <span class="s">&quot;\n&quot;</span>)
+	}
+	b.<span class="f">WriteString</span>(<span class="s">&quot;\n&quot;</span> + m.input.<span class="f">View</span>() + <span class="s">&quot;\n&quot;</span>)
+	<span class="k">if</span> m.input.<span class="t">Err</span> != <span class="b">nil</span> {
+		b.<span class="f">WriteString</span>(m.errMsg.<span class="f">Render</span>(m.input.<span class="t">Err</span>.<span class="f">Error</span>()) + <span class="s">&quot;\n&quot;</span>)
+	}
+	matches := m.input.<span class="f">MatchedSuggestions</span>()
+	fmt.<span class="f">Fprintf</span>(&amp;b, <span class="s">&quot;\nmatches: %d • cursor at %d • current: %q\n&quot;</span>, <span class="b">len</span>(matches), m.input.<span class="f">Position</span>(), m.input.<span class="f">CurrentSuggestion</span>())
+	b.<span class="f">WriteString</span>(<span class="s">&quot;tab/→ accept • ctrl+n/p cycle • enter run • esc quit\n&quot;</span>)
+	<span class="k">return</span> tea.<span class="f">NewView</span>(b.<span class="f">String</span>())
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="textinput_api_tour.html">← textinput_api_tour</a><a href="../examples.html">all examples</a><a href="textarea_cursor_api.html">textarea_cursor_api →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - textinput: suggestions, validation and styles
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// SetSuggestions + ShowSuggestions give inline autocompletion (tab accepts,
+// ctrl+n / ctrl+p cycle). Validate runs on every edit and stores the
+// result in Err. Styles changes colors for the focused and blurred states,
+// and KeyMap lets you rebind any editing key.
+//
+// Keys: type, tab accept suggestion, ctrl+n/ctrl+p cycle, enter submit, esc quit
+package main
+
+import (
+	"fmt"
+	"os"
+	"strings"
+
+	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+)
+
+var commands = []string{"git status", "git commit", "git checkout", "git push", "go build", "go test", "go vet", "go mod tidy"}
+
+type model struct {
+	input  textinput.Model
+	ran    []string
+	errMsg lipgloss.Style
+}
+
+func initialModel() model {
+	in := textinput.New()
+	in.Prompt = "$ "
+	in.Placeholder = "a git or go command"
+	in.SetSuggestions(commands)
+	in.ShowSuggestions = true
+	in.CharLimit = 40
+	in.SetWidth(40)
+	in.Validate = func(s string) error {
+		if s != "" && !strings.HasPrefix(s, "git") && !strings.HasPrefix(s, "go") {
+			return fmt.Errorf("only git and go commands")
+		}
+		return nil
+	}
+	// Restyle: green prompt, gray suggestion text.
+	st := textinput.DefaultStyles(true)
+	st.Focused.Prompt = lipgloss.NewStyle().Foreground(lipgloss.Color("#6FBF73"))
+	st.Focused.Suggestion = lipgloss.NewStyle().Foreground(lipgloss.Color("#5A5A5A"))
+	in.SetStyles(st)
+	// Rebind: also accept a suggestion with the right arrow.
+	in.KeyMap.AcceptSuggestion = key.NewBinding(key.WithKeys("tab", "right"))
+	in.Focus()
+	return model{input: in, errMsg: lipgloss.NewStyle().Foreground(lipgloss.Color("#E0707E"))}
+}
+
+func (m model) Init() tea.Cmd { return textinput.Blink }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		switch k.String() {
+		case "esc", "ctrl+c":
+			return m, tea.Quit
+		case "enter":
+			if m.input.Err == nil && m.input.Value() != "" {
+				m.ran = append(m.ran, m.input.Value())
+				m.input.Reset()
+			}
+			return m, nil
+		}
+	}
+	var cmd tea.Cmd
+	m.input, cmd = m.input.Update(msg)
+	return m, cmd
+}
+
+func (m model) View() tea.View {
+	var b strings.Builder
+	for _, c := range m.ran {
+		b.WriteString("✔ " + c + "\n")
+	}
+	b.WriteString("\n" + m.input.View() + "\n")
+	if m.input.Err != nil {
+		b.WriteString(m.errMsg.Render(m.input.Err.Error()) + "\n")
+	}
+	matches := m.input.MatchedSuggestions()
+	fmt.Fprintf(&b, "\nmatches: %d • cursor at %d • current: %q\n", len(matches), m.input.Position(), m.input.CurrentSuggestion())
+	b.WriteString("tab/→ accept • ctrl+n/p cycle • enter run • esc quit\n")
+	return tea.NewView(b.String())
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - lipgloss adaptive tea</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example shapes">
+<div class="exnav"><a href="lipgloss_text_tools.html">← lipgloss_text_tools</a><a href="../examples.html">all examples</a><a href="lipgloss_canvas_print.html">lipgloss_canvas_print →</a></div>
+<h1><span class="lib">Lip Gloss</span> · adaptive colors inside Bubble Tea <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">Outside Bubble Tea you call lipgloss.HasDarkBackground directly. Inside a program, ask with tea.RequestBackgroundColor and rebuild your styles when tea.BackgroundColorMsg arrives. tea.ColorProfileMsg tells you how many colors the terminal has; lipgloss.Complete picks a color for each profile.</p>
+<p class="keys">Keys: q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full"><span style="color:#ff5f87;font-weight:bold">Adaptive colors</span>
+
+<span style="color:#dddddd">dark background: true</span>     
+<span style="color:#dddddd">color profile:   TrueColor</span>
+
+q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">tea.Cmd</span> <a class="chip shapes" href="../cheatsheet.html#fn-tea-RequestBackgroundColor">tea.RequestBackgroundColor</a> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.BackgroundColorMsg</span> <span class="chip type">tea.ColorProfileMsg</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip shapes" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip shapes" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip shapes" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-LightDark">lipgloss.LightDark</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Complete">lipgloss.Complete</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Bold">lipgloss.Bold</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip shapes" href="../cheatsheet.html#fn-tea-IsDark">tea.IsDark</a> <a class="chip shapes" href="../cheatsheet.html#fn-lipgloss-Render">lipgloss.Render</a> <a class="chip shapes" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir lipgloss_adaptive_tea &amp;&amp; cd lipgloss_adaptive_tea
+go mod init lipgloss_adaptive_tea
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74</pre><pre class="code"><code><span class="c">// Lip Gloss example - adaptive colors inside Bubble Tea</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// Outside Bubble Tea you call lipgloss.HasDarkBackground directly. Inside a</span>
+<span class="c">// program, ask with tea.RequestBackgroundColor and rebuild your styles when</span>
+<span class="c">// tea.BackgroundColorMsg arrives. tea.ColorProfileMsg tells you how many</span>
+<span class="c">// colors the terminal has; lipgloss.Complete picks a color for each profile.</span>
+<span class="c">//</span>
+<span class="c">// Keys: q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+
+	<span class="s">&quot;github.com/charmbracelet/colorprofile&quot;</span>
+
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+)
+
+<span class="k">type</span> styles <span class="k">struct</span>{ title, body lipgloss.<span class="t">Style</span> }
+
+<span class="k">func</span> <span class="f">newStyles</span>(dark <span class="b">bool</span>, profile colorprofile.<span class="t">Profile</span>) styles {
+	ld := lipgloss.<span class="f">LightDark</span>(dark)
+	pick := lipgloss.<span class="f">Complete</span>(profile) <span class="c">// (ansi, ansi256, truecolor)</span>
+	accent := <span class="f">pick</span>(lipgloss.<span class="t">Magenta</span>, lipgloss.<span class="f">Color</span>(<span class="s">&quot;205&quot;</span>), lipgloss.<span class="f">Color</span>(<span class="s">&quot;#FF5F87&quot;</span>))
+	<span class="k">return</span> styles{
+		title: lipgloss.<span class="f">NewStyle</span>().<span class="f">Bold</span>(<span class="b">true</span>).<span class="f">Foreground</span>(accent),
+		body:  lipgloss.<span class="f">NewStyle</span>().<span class="f">Foreground</span>(<span class="f">ld</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#333333&quot;</span>), lipgloss.<span class="f">Color</span>(<span class="s">&quot;#DDDDDD&quot;</span>))),
+	}
+}
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	dark    <span class="b">bool</span>
+	profile colorprofile.<span class="t">Profile</span>
+	styles  styles
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	<span class="k">return</span> model{dark: <span class="b">true</span>, profile: colorprofile.<span class="t">TrueColor</span>, styles: <span class="f">newStyles</span>(<span class="b">true</span>, colorprofile.<span class="t">TrueColor</span>)}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> tea.<span class="t">RequestBackgroundColor</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">switch</span> msg := msg.(<span class="k">type</span>) {
+	<span class="k">case</span> tea.<span class="t">BackgroundColorMsg</span>:
+		m.dark = msg.<span class="f">IsDark</span>()
+		m.styles = <span class="f">newStyles</span>(m.dark, m.profile) <span class="c">// rebuild with the right palette</span>
+	<span class="k">case</span> tea.<span class="t">ColorProfileMsg</span>:
+		m.profile = msg.<span class="t">Profile</span>
+		m.styles = <span class="f">newStyles</span>(m.dark, m.profile)
+	<span class="k">case</span> tea.<span class="t">KeyPressMsg</span>:
+		<span class="k">if</span> s := msg.<span class="f">String</span>(); s == <span class="s">&quot;q&quot;</span> || s == <span class="s">&quot;ctrl+c&quot;</span> {
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		}
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	<span class="k">return</span> tea.<span class="f">NewView</span>(m.styles.title.<span class="f">Render</span>(<span class="s">&quot;Adaptive colors&quot;</span>) + <span class="s">&quot;\n\n&quot;</span> +
+		m.styles.body.<span class="f">Render</span>(fmt.<span class="f">Sprintf</span>(<span class="s">&quot;dark background: %v\ncolor profile:   %s&quot;</span>, m.dark, m.profile)) +
+		<span class="s">&quot;\n\nq quit\n&quot;</span>)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="lipgloss_text_tools.html">← lipgloss_text_tools</a><a href="../examples.html">all examples</a><a href="lipgloss_canvas_print.html">lipgloss_canvas_print →</a></div>
+<script type="text/plain" id="rawsrc">// Lip Gloss example - adaptive colors inside Bubble Tea
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// Outside Bubble Tea you call lipgloss.HasDarkBackground directly. Inside a
+// program, ask with tea.RequestBackgroundColor and rebuild your styles when
+// tea.BackgroundColorMsg arrives. tea.ColorProfileMsg tells you how many
+// colors the terminal has; lipgloss.Complete picks a color for each profile.
+//
+// Keys: q quit
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/charmbracelet/colorprofile"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+)
+
+type styles struct{ title, body lipgloss.Style }
+
+func newStyles(dark bool, profile colorprofile.Profile) styles {
+	ld := lipgloss.LightDark(dark)
+	pick := lipgloss.Complete(profile) // (ansi, ansi256, truecolor)
+	accent := pick(lipgloss.Magenta, lipgloss.Color("205"), lipgloss.Color("#FF5F87"))
+	return styles{
+		title: lipgloss.NewStyle().Bold(true).Foreground(accent),
+		body:  lipgloss.NewStyle().Foreground(ld(lipgloss.Color("#333333"), lipgloss.Color("#DDDDDD"))),
+	}
+}
+
+type model struct {
+	dark    bool
+	profile colorprofile.Profile
+	styles  styles
+}
+
+func initialModel() model {
+	return model{dark: true, profile: colorprofile.TrueColor, styles: newStyles(true, colorprofile.TrueColor)}
+}
+
+func (m model) Init() tea.Cmd { return tea.RequestBackgroundColor }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.BackgroundColorMsg:
+		m.dark = msg.IsDark()
+		m.styles = newStyles(m.dark, m.profile) // rebuild with the right palette
+	case tea.ColorProfileMsg:
+		m.profile = msg.Profile
+		m.styles = newStyles(m.dark, m.profile)
+	case tea.KeyPressMsg:
+		if s := msg.String(); s == "q" || s == "ctrl+c" {
+			return m, tea.Quit
+		}
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	return tea.NewView(m.styles.title.Render("Adaptive colors") + "\n\n" +
+		m.styles.body.Render(fmt.Sprintf("dark background: %v\ncolor profile:   %s", m.dark, m.profile)) +
+		"\n\nq quit\n")
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

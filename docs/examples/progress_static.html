@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - progress static</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example audio">
+<div class="exnav"><a href="viewport_search.html">← viewport_search</a><a href="../examples.html">all examples</a><a href="spinner_basic.html">spinner_basic →</a></div>
+<h1><span class="lib">Bubbles</span> · progress bar options and static rendering <span class="difficulty">⭐☆☆☆</span></h1>
+<p class="exdesc">ViewAs(percent) draws the bar at any value without animation, which is all you need when the progress comes from elsewhere. The options change colors, gradient scaling, fill characters and the percentage label; WithColorFunc picks a color from the current value (traffic light).</p>
+<p class="keys">Keys: ←/→ change value, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">default  <span style="color:#7571f9">▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌</span><span style="color:#606060">░░░░░░░░░░</span>  70%
+blend    <span style="color:#5a56e0;background:#5d56e1">▌</span><span style="color:#6057e1;background:#6357e1">▌</span><span style="color:#6557e2;background:#6858e2">▌</span><span style="color:#6b58e2;background:#6d58e3">▌</span><span style="color:#7059e3;background:#7259e4">▌</span><span style="color:#7559e4;background:#775ae4">▌</span><span style="color:#7a5ae5;background:#7c5be5">▌</span><span style="color:#7f5be5;background:#815be6">▌</span><span style="color:#835ce6;background:#865ce6">▌</span><span style="color:#885ce7;background:#8a5de7">▌</span><span style="color:#8c5de7;background:#8f5ee8">▌</span><span style="color:#915ee8;background:#935ee8">▌</span><span style="color:#955fe9;background:#975fe9">▌</span><span style="color:#995fea;background:#9c60ea">▌</span><span style="color:#9e60ea;background:#a060eb">▌</span><span style="color:#a261eb;background:#a461eb">▌</span><span style="color:#a662ec;background:#a862ec">▌</span><span style="color:#aa62ec;background:#ac63ed">▌</span><span style="color:#ae63ed;background:#b063ed">▌</span><span style="color:#b264ee;background:#b464ee">▌</span><span style="color:#b664ee;background:#b865ef">▌</span><span style="color:#ba65ef;background:#bc66ef">▌</span><span style="color:#be66f0;background:#c066f0">▌</span><span style="color:#c267f0;background:#c467f1">▌</span><span style="color:#c667f1;background:#c868f2">▌</span><span style="color:#606060">░░░░░░░░░░</span>  70%
+scaled   <span style="color:#5aa7de;background:#5ca6de">▌</span><span style="color:#5fa6de;background:#61a5de">▌</span><span style="color:#63a4df;background:#65a3df">▌</span><span style="color:#67a3df;background:#69a2df">▌</span><span style="color:#6ba1df;background:#6da0df">▌</span><span style="color:#6f9fdf;background:#719fdf">▌</span><span style="color:#739edf;background:#759ddf">▌</span><span style="color:#779cdf;background:#789bdf">▌</span><span style="color:#7a9bdf;background:#7c9adf">▌</span><span style="color:#7d99df;background:#7f98df">▌</span><span style="color:#8197df;background:#8297df">▌</span><span style="color:#8496df;background:#8595df">▌</span><span style="color:#8794df;background:#8893df">▌</span><span style="color:#8a92df;background:#8b91e0">▌</span><span style="color:#8d91e0;background:#8e90e0">▌</span><span style="color:#8f8fe0;background:#918ee0">▌</span><span style="color:#928de0;background:#938ce0">▌</span><span style="color:#958be0;background:#968ae0">▌</span><span style="color:#9789e0;background:#9989e0">▌</span><span style="color:#9a88e0;background:#9b87e0">▌</span><span style="color:#9c86e0;background:#9e85e0">▌</span><span style="color:#9f84e0;background:#a083e0">▌</span><span style="color:#a182e0;background:#a281e0">▌</span><span style="color:#a480e0;background:#a57fe0">▌</span><span style="color:#a67ee0;background:#a77de0">▌</span><span style="color:#606060">░░░░░░░░░░</span>  70%
+solid    <span style="color:#3fb6a0">▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌</span><span style="color:#606060">░░░░░░░░░░</span>  70%
+chars    <span style="color:#d9a74a">#########################</span><span style="color:#606060">..........</span>  70%
+traffic  <span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#d9a74a;background:#d9a74a">▌</span><span style="color:#606060">░░░░░░░░░░</span>  70%
+no %     <span style="color:#7571f9">▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌</span><span style="color:#606060">░░░░░░░░░░░░</span>
+
+←/→ change • q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">progress.Model</span> <a class="chip audio" href="../cheatsheet.html#fn-progress-WithWidth">progress.WithWidth</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-New">progress.New</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-WithDefaultBlend">progress.WithDefaultBlend</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-WithColors">progress.WithColors</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-WithScaled">progress.WithScaled</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-WithFillCharacters">progress.WithFillCharacters</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-WithColorFunc">progress.WithColorFunc</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-WithoutPercentage">progress.WithoutPercentage</a> <span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip audio" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip audio" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip audio" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip audio" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip audio" href="../cheatsheet.html#fn-progress-ViewAs">progress.ViewAs</a> <a class="chip audio" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir progress_static &amp;&amp; cd progress_static
+go mod init progress_static
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85</pre><pre class="code"><code><span class="c">// Bubbles example - progress bar options and static rendering</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★☆☆☆] 1/4</span>
+<span class="c">//</span>
+<span class="c">// ViewAs(percent) draws the bar at any value without animation, which is</span>
+<span class="c">// all you need when the progress comes from elsewhere. The options change</span>
+<span class="c">// colors, gradient scaling, fill characters and the percentage label;</span>
+<span class="c">// WithColorFunc picks a color from the current value (traffic light).</span>
+<span class="c">//</span>
+<span class="c">// Keys: ←/→ change value, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;image/color&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/progress&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+)
+
+<span class="k">type</span> bar <span class="k">struct</span> {
+	name <span class="b">string</span>
+	m    progress.<span class="t">Model</span>
+}
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	value <span class="b">float64</span>
+	bars  []bar
+}
+
+<span class="k">func</span> <span class="f">traffic</span>(total, current <span class="b">float64</span>) color.<span class="t">Color</span> {
+	<span class="k">switch</span> {
+	<span class="k">case</span> total &lt; <span class="n">0.5</span>:
+		<span class="k">return</span> lipgloss.<span class="f">Color</span>(<span class="s">&quot;#6FBF73&quot;</span>)
+	<span class="k">case</span> total &lt; <span class="n">0.8</span>:
+		<span class="k">return</span> lipgloss.<span class="f">Color</span>(<span class="s">&quot;#D9A74A&quot;</span>)
+	}
+	<span class="k">return</span> lipgloss.<span class="f">Color</span>(<span class="s">&quot;#E0707E&quot;</span>)
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	w := progress.<span class="f">WithWidth</span>(<span class="n">40</span>)
+	<span class="k">return</span> model{value: <span class="n">0.65</span>, bars: []bar{
+		{<span class="s">&quot;default&quot;</span>, progress.<span class="f">New</span>(w)},
+		{<span class="s">&quot;blend&quot;</span>, progress.<span class="f">New</span>(w, progress.<span class="f">WithDefaultBlend</span>())},
+		{<span class="s">&quot;scaled&quot;</span>, progress.<span class="f">New</span>(w, progress.<span class="f">WithColors</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#5AA7DE&quot;</span>), lipgloss.<span class="f">Color</span>(<span class="s">&quot;#A77DE0&quot;</span>)), progress.<span class="f">WithScaled</span>(<span class="b">true</span>))},
+		{<span class="s">&quot;solid&quot;</span>, progress.<span class="f">New</span>(w, progress.<span class="f">WithColors</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#3FB6A0&quot;</span>)))},
+		{<span class="s">&quot;chars&quot;</span>, progress.<span class="f">New</span>(w, progress.<span class="f">WithFillCharacters</span>(<span class="s">&#x27;#&#x27;</span>, <span class="s">&#x27;.&#x27;</span>), progress.<span class="f">WithColors</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#D9A74A&quot;</span>)))},
+		{<span class="s">&quot;traffic&quot;</span>, progress.<span class="f">New</span>(w, progress.<span class="f">WithColorFunc</span>(traffic))},
+		{<span class="s">&quot;no %&quot;</span>, progress.<span class="f">New</span>(w, progress.<span class="f">WithoutPercentage</span>())},
+	}}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="b">nil</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">if</span> k, ok := msg.(tea.<span class="t">KeyPressMsg</span>); ok {
+		<span class="k">switch</span> k.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;left&quot;</span>, <span class="s">&quot;h&quot;</span>:
+			m.value = <span class="b">max</span>(<span class="n">0</span>, m.value-<span class="n">0.05</span>)
+		<span class="k">case</span> <span class="s">&quot;right&quot;</span>, <span class="s">&quot;l&quot;</span>:
+			m.value = <span class="b">min</span>(<span class="n">1</span>, m.value+<span class="n">0.05</span>)
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		}
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	s := <span class="s">&quot;&quot;</span>
+	<span class="k">for</span> _, b := <span class="k">range</span> m.bars {
+		s += fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%-8s %s\n&quot;</span>, b.name, b.m.<span class="f">ViewAs</span>(m.value)) <span class="c">// no animation, no FrameMsg needed</span>
+	}
+	<span class="k">return</span> tea.<span class="f">NewView</span>(s + <span class="s">&quot;\n←/→ change • q quit\n&quot;</span>)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="viewport_search.html">← viewport_search</a><a href="../examples.html">all examples</a><a href="spinner_basic.html">spinner_basic →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - progress bar options and static rendering
+//
+// Example complexity rating: [★☆☆☆] 1/4
+//
+// ViewAs(percent) draws the bar at any value without animation, which is
+// all you need when the progress comes from elsewhere. The options change
+// colors, gradient scaling, fill characters and the percentage label;
+// WithColorFunc picks a color from the current value (traffic light).
+//
+// Keys: ←/→ change value, q quit
+package main
+
+import (
+	"fmt"
+	"image/color"
+	"os"
+
+	"charm.land/bubbles/v2/progress"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+)
+
+type bar struct {
+	name string
+	m    progress.Model
+}
+
+type model struct {
+	value float64
+	bars  []bar
+}
+
+func traffic(total, current float64) color.Color {
+	switch {
+	case total < 0.5:
+		return lipgloss.Color("#6FBF73")
+	case total < 0.8:
+		return lipgloss.Color("#D9A74A")
+	}
+	return lipgloss.Color("#E0707E")
+}
+
+func initialModel() model {
+	w := progress.WithWidth(40)
+	return model{value: 0.65, bars: []bar{
+		{"default", progress.New(w)},
+		{"blend", progress.New(w, progress.WithDefaultBlend())},
+		{"scaled", progress.New(w, progress.WithColors(lipgloss.Color("#5AA7DE"), lipgloss.Color("#A77DE0")), progress.WithScaled(true))},
+		{"solid", progress.New(w, progress.WithColors(lipgloss.Color("#3FB6A0")))},
+		{"chars", progress.New(w, progress.WithFillCharacters('#', '.'), progress.WithColors(lipgloss.Color("#D9A74A")))},
+		{"traffic", progress.New(w, progress.WithColorFunc(traffic))},
+		{"no %", progress.New(w, progress.WithoutPercentage())},
+	}}
+}
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		switch k.String() {
+		case "left", "h":
+			m.value = max(0, m.value-0.05)
+		case "right", "l":
+			m.value = min(1, m.value+0.05)
+		case "q", "ctrl+c":
+			return m, tea.Quit
+		}
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	s := ""
+	for _, b := range m.bars {
+		s += fmt.Sprintf("%-8s %s\n", b.name, b.m.ViewAs(m.value)) // no animation, no FrameMsg needed
+	}
+	return tea.NewView(s + "\n←/→ change • q quit\n")
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

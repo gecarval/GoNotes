@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - lipgloss table list tree api</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example shaders">
+<div class="exnav"><a href="lipgloss_table.html">← lipgloss_table</a><a href="../examples.html">all examples</a><a href="lipgloss_tree_advanced.html">lipgloss_tree_advanced →</a></div>
+<h1><span class="lib">Lip Gloss</span> · table, list and tree: the rest of the API <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">A tour of the remaining builders: tables built row by row from a StringData, border toggles and getters; every list enumerator plus indenters; trees created with tree.New, filtered, and edited through their Children.</p>
+
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">══════════╦═══════════
+ lib      ║ core idea 
+══════════╬═══════════
+ tea      ║ cmd       
+ lipgloss ║ style     
+ bubbles  ║ component 
+══════════╩═══════════
+headers [lib core idea] • 3 data rows • matrix [[tea cmd] [lipgloss style] [bubbles component]]
+borders top=true bottom=true left=false right=false header=true column=true row=false
+height 5 • y offset 1 • visible rows 3 • 2 columns
+after ClearRows: &quot;═════╦══════&quot;...
+
+Bullet   Asterisk Arabic    Alphabet  
+<span style="color:#5aa7de">•</span> one    <span style="color:#5aa7de">*</span> one    <span style="color:#5aa7de">1.</span> one    <span style="color:#5aa7de">A.</span> one    
+<span style="color:#6c6c6c">•</span> two    <span style="color:#6c6c6c">*</span> two    <span style="color:#6c6c6c">2.</span> two    <span style="color:#6c6c6c">B.</span> two    
+• parent
+<span style="color:#6c6c6c">──→ </span>• child a
+<span style="color:#6c6c6c">──→ </span>• child b
+hidden list: Hidden()=true renders &quot;&quot;
+
+menu                
+<span style="color:#6c6c6c">├──</span><span style="color:#5aa7de">coffee</span><span style="color:#5aa7de">           </span>
+<span style="color:#6c6c6c">├──</span><span style="color:#5aa7de">tea</span><span style="color:#5aa7de">              </span>
+<span style="color:#6c6c6c">├──</span><span style="color:#5aa7de">juice</span><span style="color:#5aa7de">            </span>
+<span style="color:#6c6c6c">└──</span><span style="color:#5aa7de">water</span><span style="color:#5aa7de">            </span>
+filtered children: 2
+NodeChildren after Append+Remove: 2 (first &quot;b&quot;)
+leaf &quot;final&quot; hidden=true • node &quot;renamed&quot; hidden=false</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-NewStringData">lipgloss/table.NewStringData</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-New">lipgloss/table.New</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-DefaultStyles">lipgloss/table.DefaultStyles</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-DataToMatrix">lipgloss/table.DataToMatrix</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Enumerator">lipgloss/list.Enumerator</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Bullet">lipgloss/list.Bullet</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Asterisk">lipgloss/list.Asterisk</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Arabic">lipgloss/list.Arabic</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Alphabet">lipgloss/list.Alphabet</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-New">lipgloss/list.New</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Items">lipgloss/list.Items</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-New">lipgloss/tree.New</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-NewStringData">lipgloss/tree.NewStringData</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-DefaultEnumerator">lipgloss/tree.DefaultEnumerator</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-DefaultIndenter">lipgloss/tree.DefaultIndenter</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Children">lipgloss/tree.Children</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-NewFilter">lipgloss/tree.NewFilter</a> <span class="chip type">lipgloss/tree.NodeChildren</span> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Root">lipgloss/tree.Root</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-NewLeaf">lipgloss/tree.NewLeaf</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-Foreground">lipgloss.Foreground</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Item">lipgloss/list.Item</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-Item">lipgloss/table.Item</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-Append">lipgloss/table.Append</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Append">lipgloss/tree.Append</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-Headers">lipgloss/table.Headers</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-Data">lipgloss/table.Data</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-BaseStyle">lipgloss/table.BaseStyle</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-Padding">lipgloss.Padding</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-Border">lipgloss/table.Border</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-DoubleBorder">lipgloss.DoubleBorder</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-BorderTop">lipgloss/table.BorderTop</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-BorderBottom">lipgloss/table.BorderBottom</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-BorderLeft">lipgloss/table.BorderLeft</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-BorderRight">lipgloss/table.BorderRight</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-BorderHeader">lipgloss/table.BorderHeader</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-BorderColumn">lipgloss/table.BorderColumn</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-BorderRow">lipgloss/table.BorderRow</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-StyleFunc">lipgloss/table.StyleFunc</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-Println">lipgloss.Println</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-Render">lipgloss.Render</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-GetHeaders">lipgloss/table.GetHeaders</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-GetData">lipgloss/table.GetData</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-Rows">lipgloss/table.Rows</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-GetBorderTop">lipgloss/table.GetBorderTop</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-GetBorderBottom">lipgloss/table.GetBorderBottom</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-GetBorderLeft">lipgloss/table.GetBorderLeft</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-GetBorderRight">lipgloss/table.GetBorderRight</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-GetBorderHeader">lipgloss/table.GetBorderHeader</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-GetBorderColumn">lipgloss/table.GetBorderColumn</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-GetBorderRow">lipgloss/table.GetBorderRow</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-Height">lipgloss/table.Height</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-YOffset">lipgloss/table.YOffset</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-GetHeight">lipgloss/table.GetHeight</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-GetYOffset">lipgloss/table.GetYOffset</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-VisibleRows">lipgloss/table.VisibleRows</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-Columns">lipgloss/table.Columns</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-ClearRows">lipgloss/table.ClearRows</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Enumerator">lipgloss/tree.Enumerator</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-EnumeratorStyleFunc">lipgloss/list.EnumeratorStyleFunc</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-EnumeratorStyleFunc">lipgloss/tree.EnumeratorStyleFunc</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-MarginRight">lipgloss.MarginRight</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-ItemStyle">lipgloss/list.ItemStyle</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-ItemStyle">lipgloss/tree.ItemStyle</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-JoinHorizontal">lipgloss.JoinHorizontal</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Indenter">lipgloss/list.Indenter</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Indenter">lipgloss/tree.Indenter</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-IndenterStyle">lipgloss/list.IndenterStyle</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-IndenterStyle">lipgloss/tree.IndenterStyle</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-IndenterStyleFunc">lipgloss/list.IndenterStyleFunc</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-IndenterStyleFunc">lipgloss/tree.IndenterStyleFunc</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Hide">lipgloss/list.Hide</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Hide">lipgloss/tree.Hide</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Hidden">lipgloss/list.Hidden</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Hidden">lipgloss/tree.Hidden</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Child">lipgloss/tree.Child</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-Width">lipgloss/table.Width</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Width">lipgloss/tree.Width</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-Filter">lipgloss/table.Filter</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Filter">lipgloss/tree.Filter</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Length">lipgloss/tree.Length</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Remove">lipgloss/tree.Remove</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-table-At">lipgloss/table.At</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-At">lipgloss/tree.At</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-list-Value">lipgloss/list.Value</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-Value">lipgloss/tree.Value</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-SetValue">lipgloss/tree.SetValue</a> <a class="chip shaders" href="../cheatsheet.html#fn-lipgloss-tree-SetHidden">lipgloss/tree.SetHidden</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir lipgloss_table_list_tree_api &amp;&amp; cd lipgloss_table_list_tree_api
+go mod init lipgloss_table_list_tree_api
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99</pre><pre class="code"><code><span class="c">// Lip Gloss example - table, list and tree: the rest of the API</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// A tour of the remaining builders: tables built row by row from a</span>
+<span class="c">// StringData, border toggles and getters; every list enumerator plus</span>
+<span class="c">// indenters; trees created with tree.New, filtered, and edited through</span>
+<span class="c">// their Children.</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2/list&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2/table&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2/tree&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	blue := lipgloss.<span class="f">NewStyle</span>().<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#5AA7DE&quot;</span>))
+	gray := lipgloss.<span class="f">NewStyle</span>().<span class="f">Foreground</span>(lipgloss.<span class="f">Color</span>(<span class="s">&quot;#6C6C6C&quot;</span>))
+
+	<span class="c">// ---- table ----</span>
+	data := table.<span class="f">NewStringData</span>().<span class="f">Item</span>(<span class="s">&quot;tea&quot;</span>, <span class="s">&quot;cmd&quot;</span>).<span class="f">Item</span>(<span class="s">&quot;lipgloss&quot;</span>, <span class="s">&quot;style&quot;</span>)
+	data.<span class="f">Append</span>([]<span class="b">string</span>{<span class="s">&quot;bubbles&quot;</span>, <span class="s">&quot;component&quot;</span>})
+	t := table.<span class="f">New</span>().<span class="f">Headers</span>(<span class="s">&quot;lib&quot;</span>, <span class="s">&quot;core idea&quot;</span>).<span class="f">Data</span>(data).
+		<span class="f">BaseStyle</span>(lipgloss.<span class="f">NewStyle</span>().<span class="f">Padding</span>(<span class="n">0</span>, <span class="n">1</span>)).
+		<span class="f">Border</span>(lipgloss.<span class="f">DoubleBorder</span>()).
+		<span class="f">BorderTop</span>(<span class="b">true</span>).<span class="f">BorderBottom</span>(<span class="b">true</span>).<span class="f">BorderLeft</span>(<span class="b">false</span>).<span class="f">BorderRight</span>(<span class="b">false</span>).
+		<span class="f">BorderHeader</span>(<span class="b">true</span>).<span class="f">BorderColumn</span>(<span class="b">true</span>).<span class="f">BorderRow</span>(<span class="b">false</span>).
+		<span class="f">StyleFunc</span>(<span class="k">func</span>(row, col <span class="b">int</span>) lipgloss.<span class="t">Style</span> { <span class="k">return</span> table.<span class="f">DefaultStyles</span>(row, col).<span class="f">Padding</span>(<span class="n">0</span>, <span class="n">1</span>) })
+	lipgloss.<span class="f">Println</span>(t.<span class="f">Render</span>())
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;headers %v • %d data rows • matrix %v\n&quot;</span>, t.<span class="f">GetHeaders</span>(), t.<span class="f">GetData</span>().<span class="f">Rows</span>(), table.<span class="f">DataToMatrix</span>(data))
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;borders top=%v bottom=%v left=%v right=%v header=%v column=%v row=%v\n&quot;</span>,
+		t.<span class="f">GetBorderTop</span>(), t.<span class="f">GetBorderBottom</span>(), t.<span class="f">GetBorderLeft</span>(), t.<span class="f">GetBorderRight</span>(),
+		t.<span class="f">GetBorderHeader</span>(), t.<span class="f">GetBorderColumn</span>(), t.<span class="f">GetBorderRow</span>())
+	t.<span class="f">Height</span>(<span class="n">5</span>).<span class="f">YOffset</span>(<span class="n">1</span>)
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;height %d • y offset %d • visible rows %d • %d columns\n&quot;</span>, t.<span class="f">GetHeight</span>(), t.<span class="f">GetYOffset</span>(), t.<span class="f">VisibleRows</span>(), data.<span class="f">Columns</span>())
+	t.<span class="f">ClearRows</span>()
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;after ClearRows: %q...\n\n&quot;</span>, <span class="f">firstRunes</span>(t.<span class="f">String</span>(), <span class="n">12</span>))
+
+	<span class="c">// ---- list ----</span>
+	enums := []<span class="k">struct</span> {
+		name <span class="b">string</span>
+		e    list.<span class="t">Enumerator</span>
+	}{{<span class="s">&quot;Bullet&quot;</span>, list.<span class="t">Bullet</span>}, {<span class="s">&quot;Asterisk&quot;</span>, list.<span class="t">Asterisk</span>}, {<span class="s">&quot;Arabic&quot;</span>, list.<span class="t">Arabic</span>}, {<span class="s">&quot;Alphabet&quot;</span>, list.<span class="t">Alphabet</span>}}
+	<span class="k">var</span> cols []<span class="b">string</span>
+	<span class="k">for</span> _, e := <span class="k">range</span> enums {
+		l := list.<span class="f">New</span>().<span class="f">Item</span>(<span class="s">&quot;one&quot;</span>).<span class="f">Item</span>(<span class="s">&quot;two&quot;</span>).<span class="f">Enumerator</span>(e.e).
+			<span class="f">EnumeratorStyleFunc</span>(<span class="k">func</span>(_ list.<span class="t">Items</span>, i <span class="b">int</span>) lipgloss.<span class="t">Style</span> {
+				<span class="k">if</span> i == <span class="n">0</span> {
+					<span class="k">return</span> blue.<span class="f">MarginRight</span>(<span class="n">1</span>)
+				}
+				<span class="k">return</span> gray.<span class="f">MarginRight</span>(<span class="n">1</span>)
+			}).<span class="f">ItemStyle</span>(lipgloss.<span class="f">NewStyle</span>().<span class="f">MarginRight</span>(<span class="n">4</span>))
+		cols = <span class="b">append</span>(cols, e.name+<span class="s">&quot;\n&quot;</span>+l.<span class="f">String</span>())
+	}
+	lipgloss.<span class="f">Println</span>(lipgloss.<span class="f">JoinHorizontal</span>(lipgloss.<span class="t">Top</span>, cols...))
+	<span class="c">// The PARENT&#x27;s indenter draws the space before its nested items.</span>
+	nested := list.<span class="f">New</span>(<span class="s">&quot;parent&quot;</span>, list.<span class="f">New</span>(<span class="s">&quot;child a&quot;</span>, <span class="s">&quot;child b&quot;</span>)).
+		<span class="f">Indenter</span>(<span class="k">func</span>(list.<span class="t">Items</span>, <span class="b">int</span>) <span class="b">string</span> { <span class="k">return</span> <span class="s">&quot;──→ &quot;</span> }).
+		<span class="f">IndenterStyle</span>(gray).<span class="f">IndenterStyleFunc</span>(<span class="k">func</span>(_ list.<span class="t">Items</span>, i <span class="b">int</span>) lipgloss.<span class="t">Style</span> { <span class="k">return</span> gray })
+	hidden := list.<span class="f">New</span>(<span class="s">&quot;you can&#x27;t see me&quot;</span>).<span class="f">Hide</span>(<span class="b">true</span>)
+	lipgloss.<span class="f">Println</span>(nested)
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;hidden list: Hidden()=%v renders %q\n\n&quot;</span>, hidden.<span class="f">Hidden</span>(), hidden.<span class="f">String</span>())
+
+	<span class="c">// ---- tree ----</span>
+	tr := tree.<span class="f">New</span>().<span class="f">Root</span>(<span class="s">&quot;menu&quot;</span>).
+		<span class="f">Child</span>(tree.<span class="f">NewStringData</span>(<span class="s">&quot;coffee&quot;</span>, <span class="s">&quot;tea&quot;</span>, <span class="s">&quot;juice&quot;</span>, <span class="s">&quot;water&quot;</span>)).
+		<span class="f">Enumerator</span>(tree.<span class="t">DefaultEnumerator</span>).<span class="f">Indenter</span>(tree.<span class="t">DefaultIndenter</span>).
+		<span class="f">EnumeratorStyleFunc</span>(<span class="k">func</span>(tree.<span class="t">Children</span>, <span class="b">int</span>) lipgloss.<span class="t">Style</span> { <span class="k">return</span> gray }).
+		<span class="f">IndenterStyle</span>(gray).<span class="f">IndenterStyleFunc</span>(<span class="k">func</span>(tree.<span class="t">Children</span>, <span class="b">int</span>) lipgloss.<span class="t">Style</span> { <span class="k">return</span> gray }).
+		<span class="f">ItemStyle</span>(blue).<span class="f">Width</span>(<span class="n">20</span>)
+	lipgloss.<span class="f">Println</span>(tr)
+
+	hot := tree.<span class="f">NewFilter</span>(tree.<span class="f">NewStringData</span>(<span class="s">&quot;coffee&quot;</span>, <span class="s">&quot;tea&quot;</span>, <span class="s">&quot;juice&quot;</span>, <span class="s">&quot;water&quot;</span>)).
+		<span class="f">Filter</span>(<span class="k">func</span>(i <span class="b">int</span>) <span class="b">bool</span> { <span class="k">return</span> i &lt; <span class="n">2</span> }) <span class="c">// only hot drinks</span>
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;filtered children: %d\n&quot;</span>, hot.<span class="f">Length</span>())
+
+	kids := tree.<span class="t">NodeChildren</span>{tree.<span class="f">Root</span>(<span class="s">&quot;a&quot;</span>), tree.<span class="f">Root</span>(<span class="s">&quot;b&quot;</span>)}.<span class="f">Append</span>(tree.<span class="f">Root</span>(<span class="s">&quot;c&quot;</span>)).<span class="f">Remove</span>(<span class="n">0</span>)
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;NodeChildren after Append+Remove: %d (first %q)\n&quot;</span>, kids.<span class="f">Length</span>(), kids.<span class="f">At</span>(<span class="n">0</span>).<span class="f">Value</span>())
+
+	leaf := tree.<span class="f">NewLeaf</span>(<span class="s">&quot;draft&quot;</span>, <span class="b">false</span>)
+	leaf.<span class="f">SetValue</span>(<span class="s">&quot;final&quot;</span>)
+	leaf.<span class="f">SetHidden</span>(<span class="b">true</span>)
+	node := tree.<span class="f">Root</span>(<span class="s">&quot;old&quot;</span>)
+	node.<span class="f">SetValue</span>(<span class="s">&quot;renamed&quot;</span>)
+	node.<span class="f">SetHidden</span>(<span class="b">false</span>)
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;leaf %q hidden=%v • node %q hidden=%v\n&quot;</span>, leaf.<span class="f">Value</span>(), leaf.<span class="f">Hidden</span>(), node.<span class="f">Value</span>(), node.<span class="f">Hidden</span>())
+}
+
+<span class="k">func</span> <span class="f">firstRunes</span>(s <span class="b">string</span>, n <span class="b">int</span>) <span class="b">string</span> {
+	r := []<span class="b">rune</span>(s)
+	<span class="k">if</span> <span class="b">len</span>(r) &gt; n {
+		r = <span class="f">r</span>[:n]
+	}
+	<span class="k">return</span> <span class="b">string</span>(r)
+}</code></pre></div>
+<div class="exnav"><a href="lipgloss_table.html">← lipgloss_table</a><a href="../examples.html">all examples</a><a href="lipgloss_tree_advanced.html">lipgloss_tree_advanced →</a></div>
+<script type="text/plain" id="rawsrc">// Lip Gloss example - table, list and tree: the rest of the API
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// A tour of the remaining builders: tables built row by row from a
+// StringData, border toggles and getters; every list enumerator plus
+// indenters; trees created with tree.New, filtered, and edited through
+// their Children.
+package main
+
+import (
+	"fmt"
+
+	"charm.land/lipgloss/v2"
+	"charm.land/lipgloss/v2/list"
+	"charm.land/lipgloss/v2/table"
+	"charm.land/lipgloss/v2/tree"
+)
+
+func main() {
+	blue := lipgloss.NewStyle().Foreground(lipgloss.Color("#5AA7DE"))
+	gray := lipgloss.NewStyle().Foreground(lipgloss.Color("#6C6C6C"))
+
+	// ---- table ----
+	data := table.NewStringData().Item("tea", "cmd").Item("lipgloss", "style")
+	data.Append([]string{"bubbles", "component"})
+	t := table.New().Headers("lib", "core idea").Data(data).
+		BaseStyle(lipgloss.NewStyle().Padding(0, 1)).
+		Border(lipgloss.DoubleBorder()).
+		BorderTop(true).BorderBottom(true).BorderLeft(false).BorderRight(false).
+		BorderHeader(true).BorderColumn(true).BorderRow(false).
+		StyleFunc(func(row, col int) lipgloss.Style { return table.DefaultStyles(row, col).Padding(0, 1) })
+	lipgloss.Println(t.Render())
+	fmt.Printf("headers %v • %d data rows • matrix %v\n", t.GetHeaders(), t.GetData().Rows(), table.DataToMatrix(data))
+	fmt.Printf("borders top=%v bottom=%v left=%v right=%v header=%v column=%v row=%v\n",
+		t.GetBorderTop(), t.GetBorderBottom(), t.GetBorderLeft(), t.GetBorderRight(),
+		t.GetBorderHeader(), t.GetBorderColumn(), t.GetBorderRow())
+	t.Height(5).YOffset(1)
+	fmt.Printf("height %d • y offset %d • visible rows %d • %d columns\n", t.GetHeight(), t.GetYOffset(), t.VisibleRows(), data.Columns())
+	t.ClearRows()
+	fmt.Printf("after ClearRows: %q...\n\n", firstRunes(t.String(), 12))
+
+	// ---- list ----
+	enums := []struct {
+		name string
+		e    list.Enumerator
+	}{{"Bullet", list.Bullet}, {"Asterisk", list.Asterisk}, {"Arabic", list.Arabic}, {"Alphabet", list.Alphabet}}
+	var cols []string
+	for _, e := range enums {
+		l := list.New().Item("one").Item("two").Enumerator(e.e).
+			EnumeratorStyleFunc(func(_ list.Items, i int) lipgloss.Style {
+				if i == 0 {
+					return blue.MarginRight(1)
+				}
+				return gray.MarginRight(1)
+			}).ItemStyle(lipgloss.NewStyle().MarginRight(4))
+		cols = append(cols, e.name+"\n"+l.String())
+	}
+	lipgloss.Println(lipgloss.JoinHorizontal(lipgloss.Top, cols...))
+	// The PARENT's indenter draws the space before its nested items.
+	nested := list.New("parent", list.New("child a", "child b")).
+		Indenter(func(list.Items, int) string { return "──→ " }).
+		IndenterStyle(gray).IndenterStyleFunc(func(_ list.Items, i int) lipgloss.Style { return gray })
+	hidden := list.New("you can't see me").Hide(true)
+	lipgloss.Println(nested)
+	fmt.Printf("hidden list: Hidden()=%v renders %q\n\n", hidden.Hidden(), hidden.String())
+
+	// ---- tree ----
+	tr := tree.New().Root("menu").
+		Child(tree.NewStringData("coffee", "tea", "juice", "water")).
+		Enumerator(tree.DefaultEnumerator).Indenter(tree.DefaultIndenter).
+		EnumeratorStyleFunc(func(tree.Children, int) lipgloss.Style { return gray }).
+		IndenterStyle(gray).IndenterStyleFunc(func(tree.Children, int) lipgloss.Style { return gray }).
+		ItemStyle(blue).Width(20)
+	lipgloss.Println(tr)
+
+	hot := tree.NewFilter(tree.NewStringData("coffee", "tea", "juice", "water")).
+		Filter(func(i int) bool { return i < 2 }) // only hot drinks
+	fmt.Printf("filtered children: %d\n", hot.Length())
+
+	kids := tree.NodeChildren{tree.Root("a"), tree.Root("b")}.Append(tree.Root("c")).Remove(0)
+	fmt.Printf("NodeChildren after Append+Remove: %d (first %q)\n", kids.Length(), kids.At(0).Value())
+
+	leaf := tree.NewLeaf("draft", false)
+	leaf.SetValue("final")
+	leaf.SetHidden(true)
+	node := tree.Root("old")
+	node.SetValue("renamed")
+	node.SetHidden(false)
+	fmt.Printf("leaf %q hidden=%v • node %q hidden=%v\n", leaf.Value(), leaf.Hidden(), node.Value(), node.Hidden())
+}
+
+func firstRunes(s string, n int) string {
+	r := []rune(s)
+	if len(r) > n {
+		r = r[:n]
+	}
+	return string(r)
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

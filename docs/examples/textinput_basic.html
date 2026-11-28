@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example textures">
-<div class="exnav"><a href="lipgloss_responsive.html">← lipgloss_responsive</a><a href="../examples.html">all examples</a><a href="textarea_basic.html">textarea_basic →</a></div>
+<div class="exnav"><a href="cursor_modes.html">← cursor_modes</a><a href="../examples.html">all examples</a><a href="textarea_basic.html">textarea_basic →</a></div>
 <h1><span class="lib">Bubbles</span> · single text input <span class="difficulty">⭐☆☆☆</span></h1>
 <p class="exdesc">Every Bubbles component is a small Bubble Tea model: keep it inside your model, forward messages to its Update, and print its View. Focus() returns a Cmd (cursor blink) and the input only reacts to keys while focused.</p>
 <p class="keys">Keys: type, enter submit, esc quit</p>
@@ -43,7 +47,7 @@ enter submit • esc quit</pre></div>
 <pre class="runbox">mkdir textinput_basic &amp;&amp; cd textinput_basic
 go mod init textinput_basic
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2 charm.land/bubbles/v2@v2.2.2
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -186,7 +190,7 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="lipgloss_responsive.html">← lipgloss_responsive</a><a href="../examples.html">all examples</a><a href="textarea_basic.html">textarea_basic →</a></div>
+<div class="exnav"><a href="cursor_modes.html">← cursor_modes</a><a href="../examples.html">all examples</a><a href="textarea_basic.html">textarea_basic →</a></div>
 <script type="text/plain" id="rawsrc">// Bubbles example - single text input
 //
 // Example complexity rating: [★☆☆☆] 1/4

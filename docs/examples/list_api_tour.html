@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - list api tour</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example text">
+<div class="exnav"><a href="table_paginator_api.html">← table_paginator_api</a><a href="../examples.html">all examples</a><a href="list_custom_delegate.html">list_custom_delegate →</a></div>
+<h1><span class="lib">Bubbles</span> · list API tour: toggles, filtering and paging from code <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">Most list behaviour can be driven from code: show/hide each part (title, filter, status bar, pagination, help), filter without typing (SetFilterText + SetFilterState), read the fuzzy match positions (MatchesForItem), page and move the cursor, swap the delegate or the spinner, and build styles/keymaps from the defaults.</p>
+<p class="keys">Keys: 1-5 toggle parts, f filter &quot;an&quot;, r reset, n/p page, j/k move, d delegate, s spinner, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">  <span style="background:#5f5fd7"> </span><span style="color:#ffffd7;background:#5f5fd7">Cities</span><span style="background:#5f5fd7"> </span>                                                         
+                                                                   
+  <span style="color:#777777">“an” 4 items</span><span style="color:#3c3c3c"> • </span><span style="color:#3c3c3c">14 filtered</span>                                       
+                                                                   
+<span style="color:#ad58b4">│</span> <span style="color:#ee6ff8">B</span><span style="color:#ee6ff8;text-decoration:underline">a</span><span style="color:#ee6ff8;text-decoration:underline">n</span><span style="color:#ee6ff8">gkok</span>                                                          
+<span style="color:#ad58b4">│</span> <span style="color:#ad58b4">a city</span>                                                           
+                                                                   
+  <span style="color:#dddddd">H</span><span style="color:#dddddd;text-decoration:underline">a</span><span style="color:#dddddd">va</span><span style="color:#dddddd;text-decoration:underline">n</span><span style="color:#dddddd">a</span>                                                           
+  <span style="color:#777777">a city</span>                                                           
+                                                                   
+  <span style="color:#dddddd">Gr</span><span style="color:#dddddd;text-decoration:underline">a</span><span style="color:#dddddd;text-decoration:underline">n</span><span style="color:#dddddd">ada</span>                                                          
+  <span style="color:#777777">a city</span>                                                           
+                                                                   
+                                                                   
+                                                                   
+  <span style="color:#979797">•</span><span style="color:#3c3c3c">•</span>                                                               
+                                                                   
+  <span style="color:#626262">↑/k</span> <span style="color:#4a4a4a">up</span><span style="color:#3c3c3c"> • </span><span style="color:#626262">↓/j</span> <span style="color:#4a4a4a">down</span><span style="color:#3c3c3c"> • </span><span style="color:#626262">/</span> <span style="color:#4a4a4a">filter</span><span style="color:#3c3c3c"> • </span><span style="color:#626262">esc</span> <span style="color:#4a4a4a">clear filter</span><span style="color:#3c3c3c"> • </span><span style="color:#626262">q</span> <span style="color:#4a4a4a">quit</span><span style="color:#3c3c3c"> • </span><span style="color:#626262">?</span> <span style="color:#4a4a4a">more</span>
+cursor 0 • visible 4/18 • filtering enabled true • state filter applied • item names item/items • first match: B<span style="text-decoration:underline">a</span><span style="text-decoration:underline">n</span>gkok
+1 title • 2 filter • 3 status • 4 pages • 5 help • f filter • r reset • n/p page • d delegate • s spinner</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">list.Model</span> <span class="chip type">list.Item</span> <a class="chip text" href="../cheatsheet.html#fn-list-NewDefaultDelegate">list.NewDefaultDelegate</a> <a class="chip text" href="../cheatsheet.html#fn-list-NewDefaultItemStyles">list.NewDefaultItemStyles</a> <a class="chip text" href="../cheatsheet.html#fn-list-New">list.New</a> <a class="chip text" href="../cheatsheet.html#fn-list-DefaultStyles">list.DefaultStyles</a> <a class="chip text" href="../cheatsheet.html#fn-list-DefaultKeyMap">list.DefaultKeyMap</a> <a class="chip text" href="../cheatsheet.html#fn-list-DefaultFilter">list.DefaultFilter</a> <span class="chip type">spinner.Dot</span> <span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip text" href="../cheatsheet.html#fn-list-SettingFilter">list.SettingFilter</a> <a class="chip text" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <a class="chip text" href="../cheatsheet.html#fn-list-SetShowTitle">list.SetShowTitle</a> <a class="chip text" href="../cheatsheet.html#fn-list-ShowTitle">list.ShowTitle</a> <a class="chip text" href="../cheatsheet.html#fn-list-SetShowFilter">list.SetShowFilter</a> <a class="chip text" href="../cheatsheet.html#fn-list-ShowFilter">list.ShowFilter</a> <a class="chip text" href="../cheatsheet.html#fn-list-SetShowStatusBar">list.SetShowStatusBar</a> <a class="chip text" href="../cheatsheet.html#fn-list-ShowStatusBar">list.ShowStatusBar</a> <a class="chip text" href="../cheatsheet.html#fn-list-SetShowPagination">list.SetShowPagination</a> <a class="chip text" href="../cheatsheet.html#fn-list-ShowPagination">list.ShowPagination</a> <a class="chip text" href="../cheatsheet.html#fn-list-SetShowHelp">list.SetShowHelp</a> <a class="chip text" href="../cheatsheet.html#fn-list-ShowHelp">list.ShowHelp</a> <a class="chip text" href="../cheatsheet.html#fn-list-SetFilterText">list.SetFilterText</a> <a class="chip text" href="../cheatsheet.html#fn-list-SetFilterState">list.SetFilterState</a> <span class="chip type">list.FilterApplied</span> <a class="chip text" href="../cheatsheet.html#fn-list-ResetFilter">list.ResetFilter</a> <a class="chip text" href="../cheatsheet.html#fn-list-ResetSelected">list.ResetSelected</a> <a class="chip text" href="../cheatsheet.html#fn-list-NextPage">list.NextPage</a> <a class="chip text" href="../cheatsheet.html#fn-list-PrevPage">list.PrevPage</a> <a class="chip text" href="../cheatsheet.html#fn-list-CursorDown">list.CursorDown</a> <a class="chip text" href="../cheatsheet.html#fn-list-CursorUp">list.CursorUp</a> <a class="chip text" href="../cheatsheet.html#fn-list-SetDelegate">list.SetDelegate</a> <a class="chip text" href="../cheatsheet.html#fn-tea-Batch">tea.Batch</a> <a class="chip text" href="../cheatsheet.html#fn-list-ToggleSpinner">list.ToggleSpinner</a> <a class="chip text" href="../cheatsheet.html#fn-tea-Tick">tea.Tick</a> <a class="chip text" href="../cheatsheet.html#fn-list-Update">list.Update</a> <a class="chip text" href="../cheatsheet.html#fn-list-StopSpinner">list.StopSpinner</a> <span class="chip type">tea.View</span> <a class="chip text" href="../cheatsheet.html#fn-list-StatusBarItemName">list.StatusBarItemName</a> <a class="chip text" href="../cheatsheet.html#fn-list-IsFiltered">list.IsFiltered</a> <a class="chip text" href="../cheatsheet.html#fn-list-VisibleItems">list.VisibleItems</a> <a class="chip text" href="../cheatsheet.html#fn-list-MatchesForItem">list.MatchesForItem</a> <a class="chip text" href="../cheatsheet.html#fn-list-Cursor">list.Cursor</a> <a class="chip text" href="../cheatsheet.html#fn-list-Items">list.Items</a> <a class="chip text" href="../cheatsheet.html#fn-list-FilteringEnabled">list.FilteringEnabled</a> <a class="chip text" href="../cheatsheet.html#fn-list-FilterState">list.FilterState</a> <a class="chip text" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip text" href="../cheatsheet.html#fn-list-View">list.View</a> <a class="chip text" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip text" href="../cheatsheet.html#fn-list-SetSpinner">list.SetSpinner</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-StyleRunes">lipgloss.StyleRunes</a> <a class="chip text" href="../cheatsheet.html#fn-list-FilterValue">list.FilterValue</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip text" href="../cheatsheet.html#fn-lipgloss-Underline">lipgloss.Underline</a> <a class="chip text" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir list_api_tour &amp;&amp; cd list_api_tour
+go mod init list_api_tour
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132</pre><pre class="code"><code><span class="c">// Bubbles example - list API tour: toggles, filtering and paging from code</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// Most list behaviour can be driven from code: show/hide each part (title,</span>
+<span class="c">// filter, status bar, pagination, help), filter without typing</span>
+<span class="c">// (SetFilterText + SetFilterState), read the fuzzy match positions</span>
+<span class="c">// (MatchesForItem), page and move the cursor, swap the delegate or the</span>
+<span class="c">// spinner, and build styles/keymaps from the defaults.</span>
+<span class="c">//</span>
+<span class="c">// Keys: 1-5 toggle parts, f filter &quot;an&quot;, r reset, n/p page, j/k move, d delegate, s spinner, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/list&quot;</span>
+	<span class="s">&quot;charm.land/bubbles/v2/spinner&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+)
+
+<span class="k">type</span> city <span class="b">string</span>
+
+<span class="k">func</span> (c city) <span class="f">Title</span>() <span class="b">string</span>       { <span class="k">return</span> <span class="b">string</span>(c) }
+<span class="k">func</span> (c city) <span class="f">Description</span>() <span class="b">string</span> { <span class="k">return</span> <span class="s">&quot;a city&quot;</span> }
+<span class="k">func</span> (c city) <span class="f">FilterValue</span>() <span class="b">string</span> { <span class="k">return</span> <span class="b">string</span>(c) }
+
+<span class="k">var</span> names = []<span class="b">string</span>{<span class="s">&quot;Amsterdam&quot;</span>, <span class="s">&quot;Bangkok&quot;</span>, <span class="s">&quot;Cairo&quot;</span>, <span class="s">&quot;Denver&quot;</span>, <span class="s">&quot;Edinburgh&quot;</span>, <span class="s">&quot;Florence&quot;</span>, <span class="s">&quot;Granada&quot;</span>, <span class="s">&quot;Havana&quot;</span>,
+	<span class="s">&quot;Istanbul&quot;</span>, <span class="s">&quot;Jakarta&quot;</span>, <span class="s">&quot;Kyoto&quot;</span>, <span class="s">&quot;Lisbon&quot;</span>, <span class="s">&quot;Madrid&quot;</span>, <span class="s">&quot;Nairobi&quot;</span>, <span class="s">&quot;Oslo&quot;</span>, <span class="s">&quot;Prague&quot;</span>, <span class="s">&quot;Quito&quot;</span>, <span class="s">&quot;Rome&quot;</span>}
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	list    list.<span class="t">Model</span>
+	compact <span class="b">bool</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	items := <span class="b">make</span>([]list.<span class="t">Item</span>, <span class="b">len</span>(names))
+	<span class="k">for</span> i, n := <span class="k">range</span> names {
+		<span class="f">items</span>[i] = <span class="f">city</span>(n)
+	}
+	d := list.<span class="f">NewDefaultDelegate</span>()
+	d.<span class="t">Styles</span> = list.<span class="f">NewDefaultItemStyles</span>(<span class="b">true</span>) <span class="c">// dark-background item styles</span>
+	l := list.<span class="f">New</span>(items, d, <span class="n">50</span>, <span class="n">18</span>)
+	l.<span class="t">Title</span> = <span class="s">&quot;Cities&quot;</span>
+	l.<span class="t">Styles</span> = list.<span class="f">DefaultStyles</span>(<span class="b">true</span>)
+	l.<span class="t">KeyMap</span> = list.<span class="f">DefaultKeyMap</span>()
+	l.<span class="t">Filter</span> = list.<span class="t">DefaultFilter</span> <span class="c">// fuzzy, sorted by score</span>
+	l.<span class="f">SetSpinner</span>(spinner.<span class="t">Dot</span>)
+	<span class="k">return</span> model{list: l}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="b">nil</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">if</span> k, ok := msg.(tea.<span class="t">KeyPressMsg</span>); ok &amp;&amp; !m.list.<span class="f">SettingFilter</span>() {
+		<span class="k">switch</span> k.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		<span class="k">case</span> <span class="s">&quot;1&quot;</span>:
+			m.list.<span class="f">SetShowTitle</span>(!m.list.<span class="f">ShowTitle</span>())
+		<span class="k">case</span> <span class="s">&quot;2&quot;</span>:
+			m.list.<span class="f">SetShowFilter</span>(!m.list.<span class="f">ShowFilter</span>())
+		<span class="k">case</span> <span class="s">&quot;3&quot;</span>:
+			m.list.<span class="f">SetShowStatusBar</span>(!m.list.<span class="f">ShowStatusBar</span>())
+		<span class="k">case</span> <span class="s">&quot;4&quot;</span>:
+			m.list.<span class="f">SetShowPagination</span>(!m.list.<span class="f">ShowPagination</span>())
+		<span class="k">case</span> <span class="s">&quot;5&quot;</span>:
+			m.list.<span class="f">SetShowHelp</span>(!m.list.<span class="f">ShowHelp</span>())
+		<span class="k">case</span> <span class="s">&quot;f&quot;</span>: <span class="c">// filter without typing</span>
+			m.list.<span class="f">SetFilterText</span>(<span class="s">&quot;an&quot;</span>)
+			m.list.<span class="f">SetFilterState</span>(list.<span class="t">FilterApplied</span>)
+		<span class="k">case</span> <span class="s">&quot;r&quot;</span>:
+			m.list.<span class="f">ResetFilter</span>()
+			m.list.<span class="f">ResetSelected</span>()
+		<span class="k">case</span> <span class="s">&quot;n&quot;</span>:
+			m.list.<span class="f">NextPage</span>()
+		<span class="k">case</span> <span class="s">&quot;p&quot;</span>:
+			m.list.<span class="f">PrevPage</span>()
+		<span class="k">case</span> <span class="s">&quot;j&quot;</span>:
+			m.list.<span class="f">CursorDown</span>()
+		<span class="k">case</span> <span class="s">&quot;k&quot;</span>:
+			m.list.<span class="f">CursorUp</span>()
+		<span class="k">case</span> <span class="s">&quot;d&quot;</span>: <span class="c">// swap to a compact delegate</span>
+			m.compact = !m.compact
+			d := list.<span class="f">NewDefaultDelegate</span>()
+			d.<span class="t">ShowDescription</span> = !m.compact
+			m.list.<span class="f">SetDelegate</span>(d)
+		<span class="k">case</span> <span class="s">&quot;s&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="f">Batch</span>(m.list.<span class="f">ToggleSpinner</span>(), tea.<span class="f">Tick</span>(<span class="n">2</span>*time.<span class="t">Second</span>, <span class="k">func</span>(time.<span class="t">Time</span>) tea.<span class="t">Msg</span> { <span class="k">return</span> stopMsg{} }))
+		<span class="k">default</span>:
+			<span class="k">var</span> cmd tea.<span class="t">Cmd</span>
+			m.list, cmd = m.list.<span class="f">Update</span>(msg)
+			<span class="k">return</span> m, cmd
+		}
+		<span class="k">return</span> m, <span class="b">nil</span>
+	}
+	<span class="k">if</span> _, ok := msg.(stopMsg); ok {
+		m.list.<span class="f">StopSpinner</span>()
+		<span class="k">return</span> m, <span class="b">nil</span>
+	}
+	<span class="k">var</span> cmd tea.<span class="t">Cmd</span>
+	m.list, cmd = m.list.<span class="f">Update</span>(msg)
+	<span class="k">return</span> m, cmd
+}
+
+<span class="k">type</span> stopMsg <span class="k">struct</span>{}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	singular, plural := m.list.<span class="f">StatusBarItemName</span>()
+	<span class="k">var</span> matches <span class="b">string</span>
+	<span class="k">if</span> m.list.<span class="f">IsFiltered</span>() &amp;&amp; <span class="b">len</span>(m.list.<span class="f">VisibleItems</span>()) &gt; <span class="n">0</span> {
+		hit := lipgloss.<span class="f">StyleRunes</span>(m.list.<span class="f">VisibleItems</span>()[<span class="n">0</span>].<span class="f">FilterValue</span>(), m.list.<span class="f">MatchesForItem</span>(<span class="n">0</span>),
+			lipgloss.<span class="f">NewStyle</span>().<span class="f">Underline</span>(<span class="b">true</span>), lipgloss.<span class="f">NewStyle</span>())
+		matches = <span class="s">&quot; • first match: &quot;</span> + hit
+	}
+	info := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;cursor %d • visible %d/%d • filtering enabled %v • state %s • item names %s/%s%s&quot;</span>,
+		m.list.<span class="f">Cursor</span>(), <span class="b">len</span>(m.list.<span class="f">VisibleItems</span>()), <span class="b">len</span>(m.list.<span class="f">Items</span>()), m.list.<span class="f">FilteringEnabled</span>(),
+		m.list.<span class="f">FilterState</span>(), singular, plural, matches)
+	help := strings.<span class="f">Join</span>([]<span class="b">string</span>{<span class="s">&quot;1 title&quot;</span>, <span class="s">&quot;2 filter&quot;</span>, <span class="s">&quot;3 status&quot;</span>, <span class="s">&quot;4 pages&quot;</span>, <span class="s">&quot;5 help&quot;</span>, <span class="s">&quot;f filter&quot;</span>, <span class="s">&quot;r reset&quot;</span>, <span class="s">&quot;n/p page&quot;</span>, <span class="s">&quot;d delegate&quot;</span>, <span class="s">&quot;s spinner&quot;</span>}, <span class="s">&quot; • &quot;</span>)
+	<span class="k">return</span> tea.<span class="f">NewView</span>(m.list.<span class="f">View</span>() + <span class="s">&quot;\n&quot;</span> + info + <span class="s">&quot;\n&quot;</span> + help)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="table_paginator_api.html">← table_paginator_api</a><a href="../examples.html">all examples</a><a href="list_custom_delegate.html">list_custom_delegate →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - list API tour: toggles, filtering and paging from code
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// Most list behaviour can be driven from code: show/hide each part (title,
+// filter, status bar, pagination, help), filter without typing
+// (SetFilterText + SetFilterState), read the fuzzy match positions
+// (MatchesForItem), page and move the cursor, swap the delegate or the
+// spinner, and build styles/keymaps from the defaults.
+//
+// Keys: 1-5 toggle parts, f filter "an", r reset, n/p page, j/k move, d delegate, s spinner, q quit
+package main
+
+import (
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"charm.land/bubbles/v2/list"
+	"charm.land/bubbles/v2/spinner"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+)
+
+type city string
+
+func (c city) Title() string       { return string(c) }
+func (c city) Description() string { return "a city" }
+func (c city) FilterValue() string { return string(c) }
+
+var names = []string{"Amsterdam", "Bangkok", "Cairo", "Denver", "Edinburgh", "Florence", "Granada", "Havana",
+	"Istanbul", "Jakarta", "Kyoto", "Lisbon", "Madrid", "Nairobi", "Oslo", "Prague", "Quito", "Rome"}
+
+type model struct {
+	list    list.Model
+	compact bool
+}
+
+func initialModel() model {
+	items := make([]list.Item, len(names))
+	for i, n := range names {
+		items[i] = city(n)
+	}
+	d := list.NewDefaultDelegate()
+	d.Styles = list.NewDefaultItemStyles(true) // dark-background item styles
+	l := list.New(items, d, 50, 18)
+	l.Title = "Cities"
+	l.Styles = list.DefaultStyles(true)
+	l.KeyMap = list.DefaultKeyMap()
+	l.Filter = list.DefaultFilter // fuzzy, sorted by score
+	l.SetSpinner(spinner.Dot)
+	return model{list: l}
+}
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok && !m.list.SettingFilter() {
+		switch k.String() {
+		case "q", "ctrl+c":
+			return m, tea.Quit
+		case "1":
+			m.list.SetShowTitle(!m.list.ShowTitle())
+		case "2":
+			m.list.SetShowFilter(!m.list.ShowFilter())
+		case "3":
+			m.list.SetShowStatusBar(!m.list.ShowStatusBar())
+		case "4":
+			m.list.SetShowPagination(!m.list.ShowPagination())
+		case "5":
+			m.list.SetShowHelp(!m.list.ShowHelp())
+		case "f": // filter without typing
+			m.list.SetFilterText("an")
+			m.list.SetFilterState(list.FilterApplied)
+		case "r":
+			m.list.ResetFilter()
+			m.list.ResetSelected()
+		case "n":
+			m.list.NextPage()
+		case "p":
+			m.list.PrevPage()
+		case "j":
+			m.list.CursorDown()
+		case "k":
+			m.list.CursorUp()
+		case "d": // swap to a compact delegate
+			m.compact = !m.compact
+			d := list.NewDefaultDelegate()
+			d.ShowDescription = !m.compact
+			m.list.SetDelegate(d)
+		case "s":
+			return m, tea.Batch(m.list.ToggleSpinner(), tea.Tick(2*time.Second, func(time.Time) tea.Msg { return stopMsg{} }))
+		default:
+			var cmd tea.Cmd
+			m.list, cmd = m.list.Update(msg)
+			return m, cmd
+		}
+		return m, nil
+	}
+	if _, ok := msg.(stopMsg); ok {
+		m.list.StopSpinner()
+		return m, nil
+	}
+	var cmd tea.Cmd
+	m.list, cmd = m.list.Update(msg)
+	return m, cmd
+}
+
+type stopMsg struct{}
+
+func (m model) View() tea.View {
+	singular, plural := m.list.StatusBarItemName()
+	var matches string
+	if m.list.IsFiltered() && len(m.list.VisibleItems()) > 0 {
+		hit := lipgloss.StyleRunes(m.list.VisibleItems()[0].FilterValue(), m.list.MatchesForItem(0),
+			lipgloss.NewStyle().Underline(true), lipgloss.NewStyle())
+		matches = " • first match: " + hit
+	}
+	info := fmt.Sprintf("cursor %d • visible %d/%d • filtering enabled %v • state %s • item names %s/%s%s",
+		m.list.Cursor(), len(m.list.VisibleItems()), len(m.list.Items()), m.list.FilteringEnabled(),
+		m.list.FilterState(), singular, plural, matches)
+	help := strings.Join([]string{"1 title", "2 filter", "3 status", "4 pages", "5 help", "f filter", "r reset", "n/p page", "d delegate", "s spinner"}, " • ")
+	return tea.NewView(m.list.View() + "\n" + info + "\n" + help)
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

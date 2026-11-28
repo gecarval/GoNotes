@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - tea printing commands</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="tea_native_progress.html">← tea_native_progress</a><a href="../examples.html">all examples</a><a href="tea_terminal_queries.html">tea_terminal_queries →</a></div>
+<h1><span class="lib">Bubble Tea</span> · printing above the UI, clock ticks, clear and raw output <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">tea.Println / tea.Printf print permanent lines ABOVE the program (like a log that survives after exit). tea.Every ticks aligned to the wall clock. tea.ClearScreen wipes leftovers, tea.Raw writes bytes as-is (a bell here).</p>
+<p class="keys">Keys: p print a line, c clear screen, b bell, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">🕒 18:02:58
+
+p print • c clear • b bell • q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">tea.Cmd</span> <a class="chip core" href="../cheatsheet.html#fn-tea-Every">tea.Every</a> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip core" href="../cheatsheet.html#fn-tea-Printf">tea.Printf</a> <a class="chip core" href="../cheatsheet.html#fn-tea-ClearScreen">tea.ClearScreen</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Raw">tea.Raw</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Sequence">tea.Sequence</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Println">tea.Println</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip core" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip core" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir tea_printing_commands &amp;&amp; cd tea_printing_commands
+go mod init tea_printing_commands
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65</pre><pre class="code"><code><span class="c">// Bubble Tea example - printing above the UI, clock ticks, clear and raw output</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// tea.Println / tea.Printf print permanent lines ABOVE the program (like a</span>
+<span class="c">// log that survives after exit). tea.Every ticks aligned to the wall clock.</span>
+<span class="c">// tea.ClearScreen wipes leftovers, tea.Raw writes bytes as-is (a bell here).</span>
+<span class="c">//</span>
+<span class="c">// Keys: p print a line, c clear screen, b bell, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">type</span> clockMsg time.<span class="t">Time</span>
+
+<span class="k">func</span> <span class="f">everySecond</span>() tea.<span class="t">Cmd</span> {
+	<span class="k">return</span> tea.<span class="f">Every</span>(time.<span class="t">Second</span>, <span class="k">func</span>(t time.<span class="t">Time</span>) tea.<span class="t">Msg</span> { <span class="k">return</span> <span class="f">clockMsg</span>(t) })
+}
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	now     time.<span class="t">Time</span>
+	printed <span class="b">int</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model { <span class="k">return</span> model{now: time.<span class="f">Now</span>()} }
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="f">everySecond</span>() }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">switch</span> msg := msg.(<span class="k">type</span>) {
+	<span class="k">case</span> clockMsg:
+		m.now = time.<span class="f">Time</span>(msg)
+		<span class="k">return</span> m, <span class="f">everySecond</span>() <span class="c">// Every fires once, like Tick: re-arm it</span>
+	<span class="k">case</span> tea.<span class="t">KeyPressMsg</span>:
+		<span class="k">switch</span> msg.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;p&quot;</span>:
+			m.printed++
+			<span class="k">return</span> m, tea.<span class="f">Printf</span>(<span class="s">&quot;line #%d printed at %s&quot;</span>, m.printed, m.now.<span class="f">Format</span>(<span class="s">&quot;15:04:05&quot;</span>))
+		<span class="k">case</span> <span class="s">&quot;c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">ClearScreen</span>
+		<span class="k">case</span> <span class="s">&quot;b&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="f">Raw</span>(<span class="s">&quot;\a&quot;</span>) <span class="c">// terminal bell</span>
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="f">Sequence</span>(tea.<span class="f">Println</span>(<span class="s">&quot;bye! these lines stay in your scrollback&quot;</span>), tea.<span class="t">Quit</span>)
+		}
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	<span class="k">return</span> tea.<span class="f">NewView</span>(fmt.<span class="f">Sprintf</span>(<span class="s">&quot;🕒 %s\n\np print • c clear • b bell • q quit\n&quot;</span>, m.now.<span class="f">Format</span>(<span class="s">&quot;15:04:05&quot;</span>)))
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="tea_native_progress.html">← tea_native_progress</a><a href="../examples.html">all examples</a><a href="tea_terminal_queries.html">tea_terminal_queries →</a></div>
+<script type="text/plain" id="rawsrc">// Bubble Tea example - printing above the UI, clock ticks, clear and raw output
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// tea.Println / tea.Printf print permanent lines ABOVE the program (like a
+// log that survives after exit). tea.Every ticks aligned to the wall clock.
+// tea.ClearScreen wipes leftovers, tea.Raw writes bytes as-is (a bell here).
+//
+// Keys: p print a line, c clear screen, b bell, q quit
+package main
+
+import (
+	"fmt"
+	"os"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+type clockMsg time.Time
+
+func everySecond() tea.Cmd {
+	return tea.Every(time.Second, func(t time.Time) tea.Msg { return clockMsg(t) })
+}
+
+type model struct {
+	now     time.Time
+	printed int
+}
+
+func initialModel() model { return model{now: time.Now()} }
+
+func (m model) Init() tea.Cmd { return everySecond() }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case clockMsg:
+		m.now = time.Time(msg)
+		return m, everySecond() // Every fires once, like Tick: re-arm it
+	case tea.KeyPressMsg:
+		switch msg.String() {
+		case "p":
+			m.printed++
+			return m, tea.Printf("line #%d printed at %s", m.printed, m.now.Format("15:04:05"))
+		case "c":
+			return m, tea.ClearScreen
+		case "b":
+			return m, tea.Raw("\a") // terminal bell
+		case "q", "ctrl+c":
+			return m, tea.Sequence(tea.Println("bye! these lines stay in your scrollback"), tea.Quit)
+		}
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	return tea.NewView(fmt.Sprintf("🕒 %s\n\np print • c clear • b bell • q quit\n", m.now.Format("15:04:05")))
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - key help extras</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example models">
+<div class="exnav"><a href="key_help.html">← key_help</a><a href="../examples.html">all examples</a><a href="viewport_pager.html">viewport_pager →</a></div>
+<h1><span class="lib">Bubbles</span> · help views by hand, binding state, filepicker defaults <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">help.Model can render any bindings without a KeyMap type: ShortHelpView takes a slice, FullHelpView a slice of columns. A binding can be read (Enabled, Help) and removed entirely (Unbind). Also: the filepicker&#x27;s default keymap/styles and IsHidden, and the cursor package&#x27;s Blink Cmd.</p>
+<p class="keys">Keys: u unbind &quot;save&quot;, t light/dark help, q quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">short:
+<span style="color:#626262">ctrl+s</span> <span style="color:#4a4a4a">save</span><span style="color:#3c3c3c"> • </span><span style="color:#626262">ctrl+o</span> <span style="color:#4a4a4a">open</span><span style="color:#3c3c3c"> • </span><span style="color:#626262">q</span> <span style="color:#4a4a4a">quit</span>
+
+full:
+<span style="color:#626262">ctrl+s</span> <span style="color:#4a4a4a">save</span><span style="color:#3c3c3c">    </span><span style="color:#626262">q</span> <span style="color:#4a4a4a">quit</span>
+<span style="color:#626262">ctrl+o</span> <span style="color:#4a4a4a">open</span>          
+
+save enabled=true help=&quot;ctrl+s&quot;/&quot;save&quot; keys=[ctrl+s]
+filepicker height 5 • &quot;.cache&quot; is hidden: false
+
+u unbind save • t light/dark • q quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">help.Model</span> <span class="chip type">key.Binding</span> <span class="chip type">filepicker.Model</span> <a class="chip models" href="../cheatsheet.html#fn-filepicker-New">filepicker.New</a> <a class="chip models" href="../cheatsheet.html#fn-filepicker-DefaultKeyMap">filepicker.DefaultKeyMap</a> <a class="chip models" href="../cheatsheet.html#fn-filepicker-DefaultStyles">filepicker.DefaultStyles</a> <a class="chip models" href="../cheatsheet.html#fn-help-New">help.New</a> <a class="chip models" href="../cheatsheet.html#fn-help-DefaultStyles">help.DefaultStyles</a> <a class="chip models" href="../cheatsheet.html#fn-key-NewBinding">key.NewBinding</a> <a class="chip models" href="../cheatsheet.html#fn-key-WithKeys">key.WithKeys</a> <a class="chip models" href="../cheatsheet.html#fn-key-WithHelp">key.WithHelp</a> <span class="chip type">tea.Cmd</span> <a class="chip models" href="../cheatsheet.html#fn-cursor-Blink">cursor.Blink</a> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip models" href="../cheatsheet.html#fn-key-Matches">key.Matches</a> <a class="chip models" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">help.Styles</span> <a class="chip models" href="../cheatsheet.html#fn-help-DefaultLightStyles">help.DefaultLightStyles</a> <a class="chip models" href="../cheatsheet.html#fn-help-DefaultDarkStyles">help.DefaultDarkStyles</a> <span class="chip type">tea.View</span> <a class="chip models" href="../cheatsheet.html#fn-filepicker-IsHidden">filepicker.IsHidden</a> <a class="chip models" href="../cheatsheet.html#fn-help-ShortHelpView">help.ShortHelpView</a> <a class="chip models" href="../cheatsheet.html#fn-help-FullHelpView">help.FullHelpView</a> <a class="chip models" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip models" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip models" href="../cheatsheet.html#fn-filepicker-SetHeight">filepicker.SetHeight</a> <a class="chip models" href="../cheatsheet.html#fn-key-Unbind">key.Unbind</a> <a class="chip models" href="../cheatsheet.html#fn-key-Help">key.Help</a> <a class="chip models" href="../cheatsheet.html#fn-key-Enabled">key.Enabled</a> <a class="chip models" href="../cheatsheet.html#fn-key-Keys">key.Keys</a> <a class="chip models" href="../cheatsheet.html#fn-filepicker-Height">filepicker.Height</a> <a class="chip models" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir key_help_extras &amp;&amp; cd key_help_extras
+go mod init key_help_extras
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87</pre><pre class="code"><code><span class="c">// Bubbles example - help views by hand, binding state, filepicker defaults</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// help.Model can render any bindings without a KeyMap type: ShortHelpView</span>
+<span class="c">// takes a slice, FullHelpView a slice of columns. A binding can be read</span>
+<span class="c">// (Enabled, Help) and removed entirely (Unbind). Also: the filepicker&#x27;s</span>
+<span class="c">// default keymap/styles and IsHidden, and the cursor package&#x27;s Blink Cmd.</span>
+<span class="c">//</span>
+<span class="c">// Keys: u unbind &quot;save&quot;, t light/dark help, q quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;path/filepath&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/cursor&quot;</span>
+	<span class="s">&quot;charm.land/bubbles/v2/filepicker&quot;</span>
+	<span class="s">&quot;charm.land/bubbles/v2/help&quot;</span>
+	<span class="s">&quot;charm.land/bubbles/v2/key&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	help   help.<span class="t">Model</span>
+	save   key.<span class="t">Binding</span>
+	open   key.<span class="t">Binding</span>
+	quit   key.<span class="t">Binding</span>
+	light  <span class="b">bool</span>
+	picker filepicker.<span class="t">Model</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	fp := filepicker.<span class="f">New</span>()
+	fp.<span class="t">KeyMap</span> = filepicker.<span class="f">DefaultKeyMap</span>()
+	fp.<span class="t">Styles</span> = filepicker.<span class="f">DefaultStyles</span>()
+	fp.<span class="f">SetHeight</span>(<span class="n">5</span>)
+	h := help.<span class="f">New</span>()
+	h.<span class="t">Styles</span> = help.<span class="f">DefaultStyles</span>(<span class="b">true</span>) <span class="c">// dark</span>
+	<span class="k">return</span> model{
+		help:   h,
+		save:   key.<span class="f">NewBinding</span>(key.<span class="f">WithKeys</span>(<span class="s">&quot;ctrl+s&quot;</span>), key.<span class="f">WithHelp</span>(<span class="s">&quot;ctrl+s&quot;</span>, <span class="s">&quot;save&quot;</span>)),
+		open:   key.<span class="f">NewBinding</span>(key.<span class="f">WithKeys</span>(<span class="s">&quot;ctrl+o&quot;</span>), key.<span class="f">WithHelp</span>(<span class="s">&quot;ctrl+o&quot;</span>, <span class="s">&quot;open&quot;</span>)),
+		quit:   key.<span class="f">NewBinding</span>(key.<span class="f">WithKeys</span>(<span class="s">&quot;q&quot;</span>), key.<span class="f">WithHelp</span>(<span class="s">&quot;q&quot;</span>, <span class="s">&quot;quit&quot;</span>)),
+		picker: fp,
+	}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> cursor.<span class="t">Blink</span> } <span class="c">// what textinput/textarea return to start blinking</span>
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">if</span> k, ok := msg.(tea.<span class="t">KeyPressMsg</span>); ok {
+		<span class="k">switch</span> {
+		<span class="k">case</span> key.<span class="f">Matches</span>(k, m.quit):
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		<span class="k">case</span> k.<span class="f">String</span>() == <span class="s">&quot;u&quot;</span>:
+			m.save.<span class="f">Unbind</span>() <span class="c">// no keys, no help: gone from every view</span>
+		<span class="k">case</span> k.<span class="f">String</span>() == <span class="s">&quot;t&quot;</span>:
+			m.light = !m.light
+			<span class="k">if</span> m.light {
+				m.help.<span class="t">Styles</span> = help.<span class="f">DefaultLightStyles</span>()
+			} <span class="k">else</span> {
+				m.help.<span class="t">Styles</span> = help.<span class="f">DefaultDarkStyles</span>()
+			}
+		}
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	hidden, _ := filepicker.<span class="f">IsHidden</span>(filepath.<span class="f">Join</span>(os.<span class="f">TempDir</span>(), <span class="s">&quot;.cache&quot;</span>))
+	h := m.save.<span class="f">Help</span>()
+	s := <span class="s">&quot;short:\n&quot;</span> + m.help.<span class="f">ShortHelpView</span>([]key.<span class="t">Binding</span>{m.save, m.open, m.quit}) + <span class="s">&quot;\n\n&quot;</span> +
+		<span class="s">&quot;full:\n&quot;</span> + m.help.<span class="f">FullHelpView</span>([][]key.<span class="t">Binding</span>{{m.save, m.open}, {m.quit}}) + <span class="s">&quot;\n\n&quot;</span> +
+		fmt.<span class="f">Sprintf</span>(<span class="s">&quot;save enabled=%v help=%q/%q keys=%v\n&quot;</span>, m.save.<span class="f">Enabled</span>(), h.<span class="t">Key</span>, h.<span class="t">Desc</span>, m.save.<span class="f">Keys</span>()) +
+		fmt.<span class="f">Sprintf</span>(<span class="s">&quot;filepicker height %d • \&quot;.cache\&quot; is hidden: %v\n&quot;</span>, m.picker.<span class="f">Height</span>(), hidden) +
+		<span class="s">&quot;\nu unbind save • t light/dark • q quit\n&quot;</span>
+	<span class="k">return</span> tea.<span class="f">NewView</span>(s)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="key_help.html">← key_help</a><a href="../examples.html">all examples</a><a href="viewport_pager.html">viewport_pager →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - help views by hand, binding state, filepicker defaults
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// help.Model can render any bindings without a KeyMap type: ShortHelpView
+// takes a slice, FullHelpView a slice of columns. A binding can be read
+// (Enabled, Help) and removed entirely (Unbind). Also: the filepicker's
+// default keymap/styles and IsHidden, and the cursor package's Blink Cmd.
+//
+// Keys: u unbind "save", t light/dark help, q quit
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"charm.land/bubbles/v2/cursor"
+	"charm.land/bubbles/v2/filepicker"
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+)
+
+type model struct {
+	help   help.Model
+	save   key.Binding
+	open   key.Binding
+	quit   key.Binding
+	light  bool
+	picker filepicker.Model
+}
+
+func initialModel() model {
+	fp := filepicker.New()
+	fp.KeyMap = filepicker.DefaultKeyMap()
+	fp.Styles = filepicker.DefaultStyles()
+	fp.SetHeight(5)
+	h := help.New()
+	h.Styles = help.DefaultStyles(true) // dark
+	return model{
+		help:   h,
+		save:   key.NewBinding(key.WithKeys("ctrl+s"), key.WithHelp("ctrl+s", "save")),
+		open:   key.NewBinding(key.WithKeys("ctrl+o"), key.WithHelp("ctrl+o", "open")),
+		quit:   key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "quit")),
+		picker: fp,
+	}
+}
+
+func (m model) Init() tea.Cmd { return cursor.Blink } // what textinput/textarea return to start blinking
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		switch {
+		case key.Matches(k, m.quit):
+			return m, tea.Quit
+		case k.String() == "u":
+			m.save.Unbind() // no keys, no help: gone from every view
+		case k.String() == "t":
+			m.light = !m.light
+			if m.light {
+				m.help.Styles = help.DefaultLightStyles()
+			} else {
+				m.help.Styles = help.DefaultDarkStyles()
+			}
+		}
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	hidden, _ := filepicker.IsHidden(filepath.Join(os.TempDir(), ".cache"))
+	h := m.save.Help()
+	s := "short:\n" + m.help.ShortHelpView([]key.Binding{m.save, m.open, m.quit}) + "\n\n" +
+		"full:\n" + m.help.FullHelpView([][]key.Binding{{m.save, m.open}, {m.quit}}) + "\n\n" +
+		fmt.Sprintf("save enabled=%v help=%q/%q keys=%v\n", m.save.Enabled(), h.Key, h.Desc, m.save.Keys()) +
+		fmt.Sprintf("filepicker height %d • \".cache\" is hidden: %v\n", m.picker.Height(), hidden) +
+		"\nu unbind save • t light/dark • q quit\n"
+	return tea.NewView(s)
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

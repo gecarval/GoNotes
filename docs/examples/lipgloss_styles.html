@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example shapes">
-<div class="exnav"><a href="lipgloss_borders.html">← lipgloss_borders</a><a href="../examples.html">all examples</a><a href="lipgloss_colors.html">lipgloss_colors →</a></div>
+<div class="exnav"><a href="lipgloss_borders.html">← lipgloss_borders</a><a href="../examples.html">all examples</a><a href="lipgloss_border_effects.html">lipgloss_border_effects →</a></div>
 <h1><span class="lib">Lip Gloss</span> · basic styles <span class="difficulty">⭐☆☆☆</span></h1>
 <p class="exdesc">A lipgloss.Style is an immutable value: every method returns a NEW style, so you can chain calls and derive variants from a base style. Render applies the style to a string and returns the ANSI result.</p>
 
@@ -47,7 +51,7 @@ function toggleDarkMode() {
 <pre class="runbox">mkdir lipgloss_styles &amp;&amp; cd lipgloss_styles
 go mod init lipgloss_styles
 # save the code below as main.go, then:
-go get charm.land/lipgloss/v2@v2.0.6
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -132,7 +136,7 @@ go run .</pre>
 	box := lipgloss.<span class="f">NewStyle</span>().<span class="f">Width</span>(<span class="n">30</span>).<span class="f">Align</span>(lipgloss.<span class="t">Center</span>).<span class="f">Reverse</span>(<span class="b">true</span>)
 	lipgloss.<span class="f">Println</span>(box.<span class="f">Render</span>(<span class="s">&quot;centered in 30 columns&quot;</span>))
 }</code></pre></div>
-<div class="exnav"><a href="lipgloss_borders.html">← lipgloss_borders</a><a href="../examples.html">all examples</a><a href="lipgloss_colors.html">lipgloss_colors →</a></div>
+<div class="exnav"><a href="lipgloss_borders.html">← lipgloss_borders</a><a href="../examples.html">all examples</a><a href="lipgloss_border_effects.html">lipgloss_border_effects →</a></div>
 <script type="text/plain" id="rawsrc">// Lip Gloss example - basic styles
 //
 // Example complexity rating: [★☆☆☆] 1/4

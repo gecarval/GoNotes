@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - tea program options</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="tea_program_control.html">← tea_program_control</a><a href="../examples.html">all examples</a><a href="lipgloss_borders.html">lipgloss_borders →</a></div>
+<h1><span class="lib">Bubble Tea</span> · program options: filter, context, FPS, logging, suspend <span class="difficulty">⭐⭐⭐⭐</span></h1>
+<p class="exdesc">tea.NewProgram accepts options. WithFilter sees every message before Update and can replace it (here: block quitting with unsaved work). WithContext lets the caller cancel the program. LogToFile gives you a log you can tail, since the TUI owns stdout. ctrl+z suspends (tea.Suspend) and tea.ResumeMsg arrives when you come back with `fg`.</p>
+<p class="keys">Keys: e edit, s save, q quit, ctrl+z suspend, ctrl+c interrupt</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">Document: saved ✔
+resumed 0 times
+
+
+e edit • s save • q quit • ctrl+z suspend • ctrl+c interrupt
+(the program also stops by itself after 60s)</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.ResumeMsg</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip core" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Suspend">tea.Suspend</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Interrupt">tea.Interrupt</a> <span class="chip type">tea.View</span> <a class="chip core" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <span class="chip type">tea.QuitMsg</span> <a class="chip core" href="../cheatsheet.html#fn-tea-LogToFile">tea.LogToFile</a> <a class="chip core" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithFilter">tea.WithFilter</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithContext">tea.WithContext</a> <a class="chip core" href="../cheatsheet.html#fn-tea-WithFPS">tea.WithFPS</a> <span class="chip type">tea.ErrInterrupted</span> <span class="chip type">tea.ErrProgramKilled</span> <a class="chip core" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir tea_program_options &amp;&amp; cd tea_program_options
+go mod init tea_program_options
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105</pre><pre class="code"><code><span class="c">// Bubble Tea example - program options: filter, context, FPS, logging, suspend</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★★] 4/4</span>
+<span class="c">//</span>
+<span class="c">// tea.NewProgram accepts options. WithFilter sees every message before</span>
+<span class="c">// Update and can replace it (here: block quitting with unsaved work).</span>
+<span class="c">// WithContext lets the caller cancel the program. LogToFile gives you a</span>
+<span class="c">// log you can tail, since the TUI owns stdout. ctrl+z suspends (tea.Suspend)</span>
+<span class="c">// and tea.ResumeMsg arrives when you come back with `fg`.</span>
+<span class="c">//</span>
+<span class="c">// Keys: e edit, s save, q quit, ctrl+z suspend, ctrl+c interrupt</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	dirty   <span class="b">bool</span>
+	warn    <span class="b">string</span>
+	resumes <span class="b">int</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model { <span class="k">return</span> model{} }
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="b">nil</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">switch</span> msg := msg.(<span class="k">type</span>) {
+	<span class="k">case</span> tea.<span class="t">ResumeMsg</span>:
+		m.resumes++
+		log.<span class="f">Println</span>(<span class="s">&quot;resumed&quot;</span>)
+	<span class="k">case</span> tea.<span class="t">KeyPressMsg</span>:
+		m.warn = <span class="s">&quot;&quot;</span>
+		<span class="k">switch</span> msg.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;e&quot;</span>:
+			m.dirty = <span class="b">true</span>
+		<span class="k">case</span> <span class="s">&quot;s&quot;</span>:
+			m.dirty = <span class="b">false</span>
+			log.<span class="f">Println</span>(<span class="s">&quot;saved&quot;</span>)
+		<span class="k">case</span> <span class="s">&quot;q&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		<span class="k">case</span> <span class="s">&quot;ctrl+z&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Suspend</span>
+		<span class="k">case</span> <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Interrupt</span> <span class="c">// Run returns tea.ErrInterrupted</span>
+		}
+	}
+	<span class="k">return</span> m, <span class="b">nil</span>
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	state := <span class="s">&quot;saved ✔&quot;</span>
+	<span class="k">if</span> m.dirty {
+		state = <span class="s">&quot;UNSAVED changes ✎&quot;</span>
+	}
+	s := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;Document: %s\nresumed %d times\n%s\n\ne edit • s save • q quit • ctrl+z suspend • ctrl+c interrupt\n(the program also stops by itself after 60s)\n&quot;</span>, state, m.resumes, m.warn)
+	<span class="k">return</span> tea.<span class="f">NewView</span>(s)
+}
+
+<span class="c">// guardQuit runs before Update for every message.</span>
+<span class="k">func</span> <span class="f">guardQuit</span>(mdl tea.<span class="t">Model</span>, msg tea.<span class="t">Msg</span>) tea.<span class="t">Msg</span> {
+	<span class="k">if</span> _, ok := msg.(tea.<span class="t">QuitMsg</span>); ok {
+		<span class="k">if</span> m := mdl.(model); m.dirty {
+			log.<span class="f">Println</span>(<span class="s">&quot;quit blocked: unsaved changes&quot;</span>)
+			<span class="k">return</span> <span class="b">nil</span> <span class="c">// drop the message: the program keeps running</span>
+		}
+	}
+	<span class="k">return</span> msg
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	f, err := tea.<span class="f">LogToFile</span>(<span class="s">&quot;debug.log&quot;</span>, <span class="s">&quot;demo&quot;</span>)
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;could not open log:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+	<span class="k">defer</span> f.<span class="f">Close</span>()
+
+	ctx, cancel := context.<span class="f">WithTimeout</span>(context.<span class="f">Background</span>(), <span class="n">60</span>*time.<span class="t">Second</span>)
+	<span class="k">defer</span> <span class="f">cancel</span>()
+
+	p := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>(),
+		tea.<span class="f">WithFilter</span>(guardQuit),
+		tea.<span class="f">WithContext</span>(ctx),
+		tea.<span class="f">WithFPS</span>(<span class="n">30</span>), <span class="c">// redraw at most 30 times per second</span>
+	)
+	_, err = p.<span class="f">Run</span>()
+	<span class="k">switch</span> {
+	<span class="k">case</span> errors.<span class="f">Is</span>(err, tea.<span class="t">ErrInterrupted</span>):
+		fmt.<span class="f">Println</span>(<span class="s">&quot;interrupted with ctrl+c&quot;</span>)
+	<span class="k">case</span> errors.<span class="f">Is</span>(err, tea.<span class="t">ErrProgramKilled</span>):
+		fmt.<span class="f">Println</span>(<span class="s">&quot;stopped by the context timeout&quot;</span>)
+	<span class="k">case</span> err != <span class="b">nil</span>:
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="tea_program_control.html">← tea_program_control</a><a href="../examples.html">all examples</a><a href="lipgloss_borders.html">lipgloss_borders →</a></div>
+<script type="text/plain" id="rawsrc">// Bubble Tea example - program options: filter, context, FPS, logging, suspend
+//
+// Example complexity rating: [★★★★] 4/4
+//
+// tea.NewProgram accepts options. WithFilter sees every message before
+// Update and can replace it (here: block quitting with unsaved work).
+// WithContext lets the caller cancel the program. LogToFile gives you a
+// log you can tail, since the TUI owns stdout. ctrl+z suspends (tea.Suspend)
+// and tea.ResumeMsg arrives when you come back with `fg`.
+//
+// Keys: e edit, s save, q quit, ctrl+z suspend, ctrl+c interrupt
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"os"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+type model struct {
+	dirty   bool
+	warn    string
+	resumes int
+}
+
+func initialModel() model { return model{} }
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.ResumeMsg:
+		m.resumes++
+		log.Println("resumed")
+	case tea.KeyPressMsg:
+		m.warn = ""
+		switch msg.String() {
+		case "e":
+			m.dirty = true
+		case "s":
+			m.dirty = false
+			log.Println("saved")
+		case "q":
+			return m, tea.Quit
+		case "ctrl+z":
+			return m, tea.Suspend
+		case "ctrl+c":
+			return m, tea.Interrupt // Run returns tea.ErrInterrupted
+		}
+	}
+	return m, nil
+}
+
+func (m model) View() tea.View {
+	state := "saved ✔"
+	if m.dirty {
+		state = "UNSAVED changes ✎"
+	}
+	s := fmt.Sprintf("Document: %s\nresumed %d times\n%s\n\ne edit • s save • q quit • ctrl+z suspend • ctrl+c interrupt\n(the program also stops by itself after 60s)\n", state, m.resumes, m.warn)
+	return tea.NewView(s)
+}
+
+// guardQuit runs before Update for every message.
+func guardQuit(mdl tea.Model, msg tea.Msg) tea.Msg {
+	if _, ok := msg.(tea.QuitMsg); ok {
+		if m := mdl.(model); m.dirty {
+			log.Println("quit blocked: unsaved changes")
+			return nil // drop the message: the program keeps running
+		}
+	}
+	return msg
+}
+
+func main() {
+	f, err := tea.LogToFile("debug.log", "demo")
+	if err != nil {
+		fmt.Println("could not open log:", err)
+		os.Exit(1)
+	}
+	defer f.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	p := tea.NewProgram(initialModel(),
+		tea.WithFilter(guardQuit),
+		tea.WithContext(ctx),
+		tea.WithFPS(30), // redraw at most 30 times per second
+	)
+	_, err = p.Run()
+	switch {
+	case errors.Is(err, tea.ErrInterrupted):
+		fmt.Println("interrupted with ctrl+c")
+	case errors.Is(err, tea.ErrProgramKilled):
+		fmt.Println("stopped by the context timeout")
+	case err != nil:
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

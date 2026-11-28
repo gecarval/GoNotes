@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - textarea editor</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example textures">
+<div class="exnav"><a href="textarea_cursor_api.html">← textarea_cursor_api</a><a href="../examples.html">all examples</a><a href="textinput_form.html">textinput_form →</a></div>
+<h1><span class="lib">Bubbles</span> · textarea as a small editor: selection, prompts, growth <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">textarea has editor features beyond typing: select text and copy it to the clipboard (CopySelection returns a Cmd), insert text at the cursor, a custom prompt per line (SetPromptFunc) and DynamicHeight to grow with the content. LineInfo/Line/Column report where the cursor is.</p>
+<p class="keys">Keys: type, ctrl+a select all, ctrl+y copy selection, ctrl+t insert date, esc quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full"><span style="color:#e5e5e5"> 1▸ </span><span style="background:#666666">Select me with ctrl+a,</span>                                  
+<span style="color:#e5e5e5;background:#000000"> 2▸ </span><span style="background:#666666">then copy with ctrl+y.</span><span style="background:#000000"> </span><span style="background:#000000">                               </span>  
+<span style="color:#e5e5e5"> 3▸ </span><span style="color:#000000">                                                      </span>  
+
+<span style="opacity:.55">line 2 col 23 • 2 lines • word &quot;ctrl+y.&quot; • selected 45 chars</span>
+<span style="opacity:.55">ctrl+a select all • ctrl+y copy • ctrl+t insert date • esc quit</span></pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">textarea.Model</span> <a class="chip textures" href="../cheatsheet.html#fn-textarea-New">textarea.New</a> <span class="chip type">textarea.PromptInfo</span> <span class="chip type">tea.Cmd</span> <a class="chip textures" href="../cheatsheet.html#fn-textarea-Blink">textarea.Blink</a> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip textures" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip textures" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip textures" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip textures" href="../cheatsheet.html#fn-lipgloss-NewStyle">lipgloss.NewStyle</a> <a class="chip textures" href="../cheatsheet.html#fn-lipgloss-Faint">lipgloss.Faint</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-SetWidth">textarea.SetWidth</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-SetPromptFunc">textarea.SetPromptFunc</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-SetValue">textarea.SetValue</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-MoveToEnd">textarea.MoveToEnd</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-Focus">textarea.Focus</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-SelectAll">textarea.SelectAll</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-SelectedText">textarea.SelectedText</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-HasSelection">textarea.HasSelection</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-CopySelection">textarea.CopySelection</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-ClearSelection">textarea.ClearSelection</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-InsertString">textarea.InsertString</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-Update">textarea.Update</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-LineInfo">textarea.LineInfo</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-Line">textarea.Line</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-LineCount">textarea.LineCount</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-Word">textarea.Word</a> <a class="chip textures" href="../cheatsheet.html#fn-textarea-View">textarea.View</a> <a class="chip textures" href="../cheatsheet.html#fn-lipgloss-Render">lipgloss.Render</a> <a class="chip textures" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir textarea_editor &amp;&amp; cd textarea_editor
+go mod init textarea_editor
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92</pre><pre class="code"><code><span class="c">// Bubbles example - textarea as a small editor: selection, prompts, growth</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// textarea has editor features beyond typing: select text and copy it to</span>
+<span class="c">// the clipboard (CopySelection returns a Cmd), insert text at the cursor,</span>
+<span class="c">// a custom prompt per line (SetPromptFunc) and DynamicHeight to grow with</span>
+<span class="c">// the content. LineInfo/Line/Column report where the cursor is.</span>
+<span class="c">//</span>
+<span class="c">// Keys: type, ctrl+a select all, ctrl+y copy selection, ctrl+t insert date, esc quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/textarea&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+)
+
+<span class="k">var</span> info = lipgloss.<span class="f">NewStyle</span>().<span class="f">Faint</span>(<span class="b">true</span>)
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	ta     textarea.<span class="t">Model</span>
+	status <span class="b">string</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	ta := textarea.<span class="f">New</span>()
+	ta.<span class="f">SetWidth</span>(<span class="n">60</span>)
+	ta.<span class="t">DynamicHeight</span> = <span class="b">true</span> <span class="c">// grow from MinHeight to MaxHeight rows</span>
+	ta.<span class="t">MinHeight</span> = <span class="n">3</span>
+	ta.<span class="t">MaxHeight</span> = <span class="n">12</span>
+	ta.<span class="f">SetPromptFunc</span>(<span class="n">4</span>, <span class="k">func</span>(p textarea.<span class="t">PromptInfo</span>) <span class="b">string</span> {
+		<span class="k">if</span> p.<span class="t">Focused</span> {
+			<span class="k">return</span> fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%2d▸ &quot;</span>, p.<span class="t">LineNumber</span>+<span class="n">1</span>)
+		}
+		<span class="k">return</span> fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%2d  &quot;</span>, p.<span class="t">LineNumber</span>+<span class="n">1</span>)
+	})
+	ta.<span class="t">ShowLineNumbers</span> = <span class="b">false</span> <span class="c">// the prompt already shows them</span>
+	ta.<span class="f">SetValue</span>(<span class="s">&quot;Select me with ctrl+a,\nthen copy with ctrl+y.&quot;</span>)
+	ta.<span class="f">MoveToEnd</span>()
+	ta.<span class="f">Focus</span>()
+	<span class="k">return</span> model{ta: ta}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> textarea.<span class="t">Blink</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">if</span> k, ok := msg.(tea.<span class="t">KeyPressMsg</span>); ok {
+		<span class="k">switch</span> k.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;esc&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		<span class="k">case</span> <span class="s">&quot;ctrl+a&quot;</span>:
+			m.ta.<span class="f">SelectAll</span>()
+			m.status = fmt.<span class="f">Sprintf</span>(<span class="s">&quot;selected %d chars&quot;</span>, <span class="b">len</span>(m.ta.<span class="f">SelectedText</span>()))
+			<span class="k">return</span> m, <span class="b">nil</span>
+		<span class="k">case</span> <span class="s">&quot;ctrl+y&quot;</span>:
+			<span class="k">if</span> !m.ta.<span class="f">HasSelection</span>() {
+				m.status = <span class="s">&quot;nothing selected&quot;</span>
+				<span class="k">return</span> m, <span class="b">nil</span>
+			}
+			m.status = <span class="s">&quot;copied to the clipboard&quot;</span>
+			cmd := m.ta.<span class="f">CopySelection</span>()
+			m.ta.<span class="f">ClearSelection</span>()
+			<span class="k">return</span> m, cmd
+		<span class="k">case</span> <span class="s">&quot;ctrl+t&quot;</span>:
+			m.ta.<span class="f">InsertString</span>(time.<span class="f">Now</span>().<span class="f">Format</span>(<span class="s">&quot;2006-01-02&quot;</span>))
+			<span class="k">return</span> m, <span class="b">nil</span>
+		}
+	}
+	<span class="k">var</span> cmd tea.<span class="t">Cmd</span>
+	m.ta, cmd = m.ta.<span class="f">Update</span>(msg)
+	<span class="k">return</span> m, cmd
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	li := m.ta.<span class="f">LineInfo</span>()
+	pos := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;line %d col %d • %d lines • word %q • %s&quot;</span>,
+		m.ta.<span class="f">Line</span>()+<span class="n">1</span>, li.<span class="t">ColumnOffset</span>+<span class="n">1</span>, m.ta.<span class="f">LineCount</span>(), m.ta.<span class="f">Word</span>(), m.status)
+	<span class="k">return</span> tea.<span class="f">NewView</span>(m.ta.<span class="f">View</span>() + <span class="s">&quot;\n\n&quot;</span> + info.<span class="f">Render</span>(pos) + <span class="s">&quot;\n&quot;</span> +
+		info.<span class="f">Render</span>(<span class="s">&quot;ctrl+a select all • ctrl+y copy • ctrl+t insert date • esc quit&quot;</span>))
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="textarea_cursor_api.html">← textarea_cursor_api</a><a href="../examples.html">all examples</a><a href="textinput_form.html">textinput_form →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - textarea as a small editor: selection, prompts, growth
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// textarea has editor features beyond typing: select text and copy it to
+// the clipboard (CopySelection returns a Cmd), insert text at the cursor,
+// a custom prompt per line (SetPromptFunc) and DynamicHeight to grow with
+// the content. LineInfo/Line/Column report where the cursor is.
+//
+// Keys: type, ctrl+a select all, ctrl+y copy selection, ctrl+t insert date, esc quit
+package main
+
+import (
+	"fmt"
+	"os"
+	"time"
+
+	"charm.land/bubbles/v2/textarea"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+)
+
+var info = lipgloss.NewStyle().Faint(true)
+
+type model struct {
+	ta     textarea.Model
+	status string
+}
+
+func initialModel() model {
+	ta := textarea.New()
+	ta.SetWidth(60)
+	ta.DynamicHeight = true // grow from MinHeight to MaxHeight rows
+	ta.MinHeight = 3
+	ta.MaxHeight = 12
+	ta.SetPromptFunc(4, func(p textarea.PromptInfo) string {
+		if p.Focused {
+			return fmt.Sprintf("%2d▸ ", p.LineNumber+1)
+		}
+		return fmt.Sprintf("%2d  ", p.LineNumber+1)
+	})
+	ta.ShowLineNumbers = false // the prompt already shows them
+	ta.SetValue("Select me with ctrl+a,\nthen copy with ctrl+y.")
+	ta.MoveToEnd()
+	ta.Focus()
+	return model{ta: ta}
+}
+
+func (m model) Init() tea.Cmd { return textarea.Blink }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		switch k.String() {
+		case "esc", "ctrl+c":
+			return m, tea.Quit
+		case "ctrl+a":
+			m.ta.SelectAll()
+			m.status = fmt.Sprintf("selected %d chars", len(m.ta.SelectedText()))
+			return m, nil
+		case "ctrl+y":
+			if !m.ta.HasSelection() {
+				m.status = "nothing selected"
+				return m, nil
+			}
+			m.status = "copied to the clipboard"
+			cmd := m.ta.CopySelection()
+			m.ta.ClearSelection()
+			return m, cmd
+		case "ctrl+t":
+			m.ta.InsertString(time.Now().Format("2006-01-02"))
+			return m, nil
+		}
+	}
+	var cmd tea.Cmd
+	m.ta, cmd = m.ta.Update(msg)
+	return m, cmd
+}
+
+func (m model) View() tea.View {
+	li := m.ta.LineInfo()
+	pos := fmt.Sprintf("line %d col %d • %d lines • word %q • %s",
+		m.ta.Line()+1, li.ColumnOffset+1, m.ta.LineCount(), m.ta.Word(), m.status)
+	return tea.NewView(m.ta.View() + "\n\n" + info.Render(pos) + "\n" +
+		info.Render("ctrl+a select all • ctrl+y copy • ctrl+t insert date • esc quit"))
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

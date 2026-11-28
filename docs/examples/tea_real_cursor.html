@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - tea real cursor</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="tea_program_send.html">← tea_program_send</a><a href="../examples.html">all examples</a><a href="tea_terminal_features.html">tea_terminal_features →</a></div>
+<h1><span class="lib">Bubble Tea</span> · the real terminal cursor <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">By default textinput draws a fake (&quot;virtual&quot;) cursor with reverse video. Turn that off and put the terminal&#x27;s REAL cursor in View.Cursor instead: it supports shapes, colors and blinking. Component cursors are relative to the component, so offset them by where you drew it.</p>
+<p class="keys">Keys: type, tab change shape, ctrl+b toggle blink, esc quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full">Real cursor demo
+
+<span style="color:#e5e5e5">&gt; </span>hello 
+
+shape: block • blink: true
+tab shape • ctrl+b blink • esc quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">tea.CursorShape</span> <span class="chip type">tea.CursorBlock</span> <span class="chip type">tea.CursorUnderline</span> <span class="chip type">tea.CursorBar</span> <span class="chip type">textinput.Model</span> <a class="chip core" href="../cheatsheet.html#fn-textinput-New">textinput.New</a> <span class="chip type">tea.Cmd</span> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip core" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">tea.View</span> <a class="chip core" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip core" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip core" href="../cheatsheet.html#fn-textinput-SetVirtualCursor">textinput.SetVirtualCursor</a> <a class="chip core" href="../cheatsheet.html#fn-textinput-Focus">textinput.Focus</a> <a class="chip core" href="../cheatsheet.html#fn-textinput-Update">textinput.Update</a> <a class="chip core" href="../cheatsheet.html#fn-textinput-View">textinput.View</a> <a class="chip core" href="../cheatsheet.html#fn-textinput-Cursor">textinput.Cursor</a> <a class="chip core" href="../cheatsheet.html#fn-lipgloss-Height">lipgloss.Height</a> <a class="chip core" href="../cheatsheet.html#fn-lipgloss-Color">lipgloss.Color</a> <a class="chip core" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir tea_real_cursor &amp;&amp; cd tea_real_cursor
+go mod init tea_real_cursor
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80</pre><pre class="code"><code><span class="c">// Bubble Tea example - the real terminal cursor</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// By default textinput draws a fake (&quot;virtual&quot;) cursor with reverse video.</span>
+<span class="c">// Turn that off and put the terminal&#x27;s REAL cursor in View.Cursor instead:</span>
+<span class="c">// it supports shapes, colors and blinking. Component cursors are relative</span>
+<span class="c">// to the component, so offset them by where you drew it.</span>
+<span class="c">//</span>
+<span class="c">// Keys: type, tab change shape, ctrl+b toggle blink, esc quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/textinput&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+	<span class="s">&quot;charm.land/lipgloss/v2&quot;</span>
+)
+
+<span class="k">var</span> shapes = []tea.<span class="t">CursorShape</span>{tea.<span class="t">CursorBlock</span>, tea.<span class="t">CursorUnderline</span>, tea.<span class="t">CursorBar</span>}
+<span class="k">var</span> names = []<span class="b">string</span>{<span class="s">&quot;block&quot;</span>, <span class="s">&quot;underline&quot;</span>, <span class="s">&quot;bar&quot;</span>}
+
+<span class="k">const</span> header = <span class="s">&quot;Real cursor demo\n\n&quot;</span> <span class="c">// 2 lines above the input</span>
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	input textinput.<span class="t">Model</span>
+	shape <span class="b">int</span>
+	blink <span class="b">bool</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	in := textinput.<span class="f">New</span>()
+	in.<span class="t">Placeholder</span> = <span class="s">&quot;type here&quot;</span>
+	in.<span class="f">SetVirtualCursor</span>(<span class="b">false</span>) <span class="c">// we will draw the real cursor</span>
+	in.<span class="f">Focus</span>()
+	<span class="k">return</span> model{input: in, blink: <span class="b">true</span>}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> <span class="b">nil</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">if</span> k, ok := msg.(tea.<span class="t">KeyPressMsg</span>); ok {
+		<span class="k">switch</span> k.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;tab&quot;</span>:
+			m.shape = (m.shape + <span class="n">1</span>) % <span class="b">len</span>(shapes)
+			<span class="k">return</span> m, <span class="b">nil</span>
+		<span class="k">case</span> <span class="s">&quot;ctrl+b&quot;</span>:
+			m.blink = !m.blink
+			<span class="k">return</span> m, <span class="b">nil</span>
+		<span class="k">case</span> <span class="s">&quot;esc&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		}
+	}
+	<span class="k">var</span> cmd tea.<span class="t">Cmd</span>
+	m.input, cmd = m.input.<span class="f">Update</span>(msg)
+	<span class="k">return</span> m, cmd
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	footer := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;\n\nshape: %s • blink: %v\ntab shape • ctrl+b blink • esc quit&quot;</span>, <span class="f">names</span>[m.shape], m.blink)
+	v := tea.<span class="f">NewView</span>(header + m.input.<span class="f">View</span>() + footer)
+
+	<span class="k">if</span> c := m.input.<span class="f">Cursor</span>(); c != <span class="b">nil</span> { <span class="c">// nil when the input is blurred</span>
+		c.<span class="t">Y</span> += lipgloss.<span class="f">Height</span>(header) - <span class="n">1</span> <span class="c">// the input starts below the header</span>
+		c.<span class="t">Shape</span> = <span class="f">shapes</span>[m.shape]
+		c.<span class="t">Blink</span> = m.blink
+		c.<span class="t">Color</span> = lipgloss.<span class="f">Color</span>(<span class="s">&quot;#E0707E&quot;</span>)
+		v.<span class="t">Cursor</span> = c
+	}
+	<span class="k">return</span> v
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="tea_program_send.html">← tea_program_send</a><a href="../examples.html">all examples</a><a href="tea_terminal_features.html">tea_terminal_features →</a></div>
+<script type="text/plain" id="rawsrc">// Bubble Tea example - the real terminal cursor
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// By default textinput draws a fake ("virtual") cursor with reverse video.
+// Turn that off and put the terminal's REAL cursor in View.Cursor instead:
+// it supports shapes, colors and blinking. Component cursors are relative
+// to the component, so offset them by where you drew it.
+//
+// Keys: type, tab change shape, ctrl+b toggle blink, esc quit
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+)
+
+var shapes = []tea.CursorShape{tea.CursorBlock, tea.CursorUnderline, tea.CursorBar}
+var names = []string{"block", "underline", "bar"}
+
+const header = "Real cursor demo\n\n" // 2 lines above the input
+
+type model struct {
+	input textinput.Model
+	shape int
+	blink bool
+}
+
+func initialModel() model {
+	in := textinput.New()
+	in.Placeholder = "type here"
+	in.SetVirtualCursor(false) // we will draw the real cursor
+	in.Focus()
+	return model{input: in, blink: true}
+}
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		switch k.String() {
+		case "tab":
+			m.shape = (m.shape + 1) % len(shapes)
+			return m, nil
+		case "ctrl+b":
+			m.blink = !m.blink
+			return m, nil
+		case "esc", "ctrl+c":
+			return m, tea.Quit
+		}
+	}
+	var cmd tea.Cmd
+	m.input, cmd = m.input.Update(msg)
+	return m, cmd
+}
+
+func (m model) View() tea.View {
+	footer := fmt.Sprintf("\n\nshape: %s • blink: %v\ntab shape • ctrl+b blink • esc quit", names[m.shape], m.blink)
+	v := tea.NewView(header + m.input.View() + footer)
+
+	if c := m.input.Cursor(); c != nil { // nil when the input is blurred
+		c.Y += lipgloss.Height(header) - 1 // the input starts below the header
+		c.Shape = shapes[m.shape]
+		c.Blink = m.blink
+		c.Color = lipgloss.Color("#E0707E")
+		v.Cursor = c
+	}
+	return v
+}
+
+func main() {
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

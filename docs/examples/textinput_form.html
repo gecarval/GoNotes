@@ -7,24 +7,28 @@
 <link rel="stylesheet" href="../common/main.css">
 
 <script>
-if (localStorage.getItem('darkmode') === '1') document.documentElement.classList.add('darkmode');
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
 function toggleDarkMode() {
   const on = document.documentElement.classList.toggle('darkmode');
-  localStorage.setItem('darkmode', on ? '1' : '0');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
 }
 </script>
 </head>
 <body>
 <div class="header-container"><div class="header">
-  <a id="logo" href="../index.html" title="tui docs"><span>tui<br>docs</span></a>
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
   <div class="nav-container">
-    <button class="btn-dark" onclick="toggleDarkMode()" title="for the tired programmers at night">◐ dark</button>
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
     <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
   </div>
 </div></div>
 <div class="page">
 <div class="content example textures">
-<div class="exnav"><a href="textarea_basic.html">← textarea_basic</a><a href="../examples.html">all examples</a><a href="list_default.html">list_default →</a></div>
+<div class="exnav"><a href="textarea_editor.html">← textarea_editor</a><a href="../examples.html">all examples</a><a href="list_default.html">list_default →</a></div>
 <h1><span class="lib">Bubbles</span> · multi-field form with focus cycling <span class="difficulty">⭐⭐⭐☆</span></h1>
 <p class="exdesc">Several inputs, only one focused at a time. Moving focus means Blur() on the old one and Focus() on the new one. Each input&#x27;s Update returns a Cmd, so collect them all and return them with tea.Batch. EchoPassword hides the typed characters.</p>
 <p class="keys">Keys: tab/shift+tab move, enter next/submit, esc quit</p>
@@ -50,7 +54,7 @@ function toggleDarkMode() {
 <pre class="runbox">mkdir textinput_form &amp;&amp; cd textinput_form
 go mod init textinput_form
 # save the code below as main.go, then:
-go get charm.land/bubbletea/v2@v2.1.2 charm.land/lipgloss/v2@v2.0.6 charm.land/bubbles/v2@v2.2.2
+go mod tidy
 go run .</pre>
 <div class="codebox"><pre class="lines">1
 2
@@ -281,7 +285,7 @@ go run .</pre>
 		os.<span class="f">Exit</span>(<span class="n">1</span>)
 	}
 }</code></pre></div>
-<div class="exnav"><a href="textarea_basic.html">← textarea_basic</a><a href="../examples.html">all examples</a><a href="list_default.html">list_default →</a></div>
+<div class="exnav"><a href="textarea_editor.html">← textarea_editor</a><a href="../examples.html">all examples</a><a href="list_default.html">list_default →</a></div>
 <script type="text/plain" id="rawsrc">// Bubbles example - multi-field form with focus cycling
 //
 // Example complexity rating: [★★★☆] 3/4

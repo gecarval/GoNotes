@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tui docs - textinput api tour</title>
+<link rel="stylesheet" href="../common/main.css">
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="tui docs"><span>tui docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="https://pkg.go.dev/charm.land/bubbletea/v2" target="_blank">pkg.go.dev</a><a href="https://github.com/charmbracelet" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example textures">
+<div class="exnav"><a href="textarea_basic.html">← textarea_basic</a><a href="../examples.html">all examples</a><a href="textinput_suggestions.html">textinput_suggestions →</a></div>
+<h1><span class="lib">Bubbles</span> · textinput API tour: cursor, suggestions, styles <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">The rest of the textinput API: move the cursor from code (SetCursor, CursorStart, CursorEnd), inspect suggestions (AvailableSuggestions, CurrentSuggestionIndex), switch EchoMode, read Width/Focused/VirtualCursor, and swap the light/dark style sets.</p>
+<p class="keys">Keys: type, ctrl+a start, ctrl+e end, ctrl+k cursor at 3, ctrl+h hide text, ctrl+l theme, esc quit</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .  —  80×24</span></div><pre class="term full"><span style="color:#e5e5e5">&gt; </span>bubb<span style="color:#1e1e1e;background:#e5e5e5">l</span><span style="color:#585858">etea</span>                      
+
+value &quot;bubb&quot; • cursor 4 • width 30 • focused true • virtual cursor true
+all suggestions [bubbletea bubbles lipgloss glamour huh]
+matching [bubbletea bubbles] (current #0)
+prompt style set: true
+
+ctrl+a/e start/end • ctrl+k cursor→3 • ctrl+h hide • ctrl+l theme • esc quit</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">textinput.Model</span> <a class="chip textures" href="../cheatsheet.html#fn-textinput-New">textinput.New</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-DefaultKeyMap">textinput.DefaultKeyMap</a> <span class="chip type">tea.Cmd</span> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Blink">textinput.Blink</a> <span class="chip type">tea.Msg</span> <span class="chip type">tea.Model</span> <span class="chip type">tea.KeyPressMsg</span> <a class="chip textures" href="../cheatsheet.html#fn-tea-Quit">tea.Quit</a> <span class="chip type">textinput.EchoNone</span> <span class="chip type">textinput.EchoNormal</span> <a class="chip textures" href="../cheatsheet.html#fn-textinput-DefaultDarkStyles">textinput.DefaultDarkStyles</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-DefaultLightStyles">textinput.DefaultLightStyles</a> <span class="chip type">tea.View</span> <a class="chip textures" href="../cheatsheet.html#fn-tea-NewView">tea.NewView</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Paste">textinput.Paste</a> <a class="chip textures" href="../cheatsheet.html#fn-tea-NewProgram">tea.NewProgram</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-SetSuggestions">textinput.SetSuggestions</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-SetWidth">textinput.SetWidth</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-SetValue">textinput.SetValue</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Focus">textinput.Focus</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-CursorStart">textinput.CursorStart</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-CursorEnd">textinput.CursorEnd</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-SetCursor">textinput.SetCursor</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-SetStyles">textinput.SetStyles</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Update">textinput.Update</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-View">textinput.View</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Value">textinput.Value</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Position">textinput.Position</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Width">textinput.Width</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Focused">textinput.Focused</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-VirtualCursor">textinput.VirtualCursor</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-AvailableSuggestions">textinput.AvailableSuggestions</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-MatchedSuggestions">textinput.MatchedSuggestions</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-CurrentSuggestionIndex">textinput.CurrentSuggestionIndex</a> <a class="chip textures" href="../cheatsheet.html#fn-textinput-Styles">textinput.Styles</a> <a class="chip textures" href="../cheatsheet.html#fn-tea-Run">tea.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir textinput_api_tour &amp;&amp; cd textinput_api_tour
+go mod init textinput_api_tour
+# save the code below as main.go, then:
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92</pre><pre class="code"><code><span class="c">// Bubbles example - textinput API tour: cursor, suggestions, styles</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// The rest of the textinput API: move the cursor from code (SetCursor,</span>
+<span class="c">// CursorStart, CursorEnd), inspect suggestions (AvailableSuggestions,</span>
+<span class="c">// CurrentSuggestionIndex), switch EchoMode, read Width/Focused/VirtualCursor,</span>
+<span class="c">// and swap the light/dark style sets.</span>
+<span class="c">//</span>
+<span class="c">// Keys: type, ctrl+a start, ctrl+e end, ctrl+k cursor at 3, ctrl+h hide text, ctrl+l theme, esc quit</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+
+	<span class="s">&quot;charm.land/bubbles/v2/textinput&quot;</span>
+	tea <span class="s">&quot;charm.land/bubbletea/v2&quot;</span>
+)
+
+<span class="k">type</span> model <span class="k">struct</span> {
+	in   textinput.<span class="t">Model</span>
+	dark <span class="b">bool</span>
+}
+
+<span class="k">func</span> <span class="f">initialModel</span>() model {
+	in := textinput.<span class="f">New</span>()
+	in.<span class="t">KeyMap</span> = textinput.<span class="f">DefaultKeyMap</span>()
+	in.<span class="f">SetSuggestions</span>([]<span class="b">string</span>{<span class="s">&quot;bubbletea&quot;</span>, <span class="s">&quot;bubbles&quot;</span>, <span class="s">&quot;lipgloss&quot;</span>, <span class="s">&quot;glamour&quot;</span>, <span class="s">&quot;huh&quot;</span>})
+	in.<span class="t">ShowSuggestions</span> = <span class="b">true</span>
+	in.<span class="f">SetWidth</span>(<span class="n">30</span>)
+	in.<span class="f">SetValue</span>(<span class="s">&quot;bub&quot;</span>)
+	in.<span class="f">Focus</span>()
+	<span class="k">return</span> model{in: in, dark: <span class="b">true</span>}
+}
+
+<span class="k">func</span> (m model) <span class="f">Init</span>() tea.<span class="t">Cmd</span> { <span class="k">return</span> textinput.<span class="t">Blink</span> }
+
+<span class="k">func</span> (m model) <span class="f">Update</span>(msg tea.<span class="t">Msg</span>) (tea.<span class="t">Model</span>, tea.<span class="t">Cmd</span>) {
+	<span class="k">if</span> k, ok := msg.(tea.<span class="t">KeyPressMsg</span>); ok {
+		<span class="k">switch</span> k.<span class="f">String</span>() {
+		<span class="k">case</span> <span class="s">&quot;esc&quot;</span>, <span class="s">&quot;ctrl+c&quot;</span>:
+			<span class="k">return</span> m, tea.<span class="t">Quit</span>
+		<span class="k">case</span> <span class="s">&quot;ctrl+a&quot;</span>:
+			m.in.<span class="f">CursorStart</span>()
+			<span class="k">return</span> m, <span class="b">nil</span>
+		<span class="k">case</span> <span class="s">&quot;ctrl+e&quot;</span>:
+			m.in.<span class="f">CursorEnd</span>()
+			<span class="k">return</span> m, <span class="b">nil</span>
+		<span class="k">case</span> <span class="s">&quot;ctrl+k&quot;</span>:
+			m.in.<span class="f">SetCursor</span>(<span class="n">3</span>)
+			<span class="k">return</span> m, <span class="b">nil</span>
+		<span class="k">case</span> <span class="s">&quot;ctrl+h&quot;</span>:
+			<span class="k">if</span> m.in.<span class="t">EchoMode</span> == textinput.<span class="t">EchoNone</span> {
+				m.in.<span class="t">EchoMode</span> = textinput.<span class="t">EchoNormal</span>
+			} <span class="k">else</span> {
+				m.in.<span class="t">EchoMode</span> = textinput.<span class="t">EchoNone</span> <span class="c">// typing works, nothing is shown</span>
+			}
+			<span class="k">return</span> m, <span class="b">nil</span>
+		<span class="k">case</span> <span class="s">&quot;ctrl+l&quot;</span>:
+			m.dark = !m.dark
+			<span class="k">if</span> m.dark {
+				m.in.<span class="f">SetStyles</span>(textinput.<span class="f">DefaultDarkStyles</span>())
+			} <span class="k">else</span> {
+				m.in.<span class="f">SetStyles</span>(textinput.<span class="f">DefaultLightStyles</span>())
+			}
+			<span class="k">return</span> m, <span class="b">nil</span>
+		}
+	}
+	<span class="k">var</span> cmd tea.<span class="t">Cmd</span>
+	m.in, cmd = m.in.<span class="f">Update</span>(msg)
+	<span class="k">return</span> m, cmd
+}
+
+<span class="k">func</span> (m model) <span class="f">View</span>() tea.<span class="t">View</span> {
+	s := m.in.<span class="f">View</span>() + <span class="s">&quot;\n\n&quot;</span> + fmt.<span class="f">Sprintf</span>(
+		<span class="s">&quot;value %q • cursor %d • width %d • focused %v • virtual cursor %v\n&quot;</span>+
+			<span class="s">&quot;all suggestions %v\nmatching %v (current #%d)\nprompt style set: %v\n\n&quot;</span>+
+			<span class="s">&quot;ctrl+a/e start/end • ctrl+k cursor→3 • ctrl+h hide • ctrl+l theme • esc quit\n&quot;</span>,
+		m.in.<span class="f">Value</span>(), m.in.<span class="f">Position</span>(), m.in.<span class="f">Width</span>(), m.in.<span class="f">Focused</span>(), m.in.<span class="f">VirtualCursor</span>(),
+		m.in.<span class="f">AvailableSuggestions</span>(), m.in.<span class="f">MatchedSuggestions</span>(), m.in.<span class="f">CurrentSuggestionIndex</span>(),
+		m.in.<span class="f">Styles</span>().<span class="t">Focused</span>.<span class="t">Prompt</span>.<span class="f">String</span>() != <span class="s">&quot;&quot;</span>)
+	<span class="k">return</span> tea.<span class="f">NewView</span>(s)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	_ = textinput.<span class="t">Paste</span> <span class="c">// Cmd that pastes the clipboard (ctrl+v by default)</span>
+	<span class="k">if</span> _, err := tea.<span class="f">NewProgram</span>(<span class="f">initialModel</span>()).<span class="f">Run</span>(); err != <span class="b">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;error:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="textarea_basic.html">← textarea_basic</a><a href="../examples.html">all examples</a><a href="textinput_suggestions.html">textinput_suggestions →</a></div>
+<script type="text/plain" id="rawsrc">// Bubbles example - textinput API tour: cursor, suggestions, styles
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// The rest of the textinput API: move the cursor from code (SetCursor,
+// CursorStart, CursorEnd), inspect suggestions (AvailableSuggestions,
+// CurrentSuggestionIndex), switch EchoMode, read Width/Focused/VirtualCursor,
+// and swap the light/dark style sets.
+//
+// Keys: type, ctrl+a start, ctrl+e end, ctrl+k cursor at 3, ctrl+h hide text, ctrl+l theme, esc quit
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+)
+
+type model struct {
+	in   textinput.Model
+	dark bool
+}
+
+func initialModel() model {
+	in := textinput.New()
+	in.KeyMap = textinput.DefaultKeyMap()
+	in.SetSuggestions([]string{"bubbletea", "bubbles", "lipgloss", "glamour", "huh"})
+	in.ShowSuggestions = true
+	in.SetWidth(30)
+	in.SetValue("bub")
+	in.Focus()
+	return model{in: in, dark: true}
+}
+
+func (m model) Init() tea.Cmd { return textinput.Blink }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		switch k.String() {
+		case "esc", "ctrl+c":
+			return m, tea.Quit
+		case "ctrl+a":
+			m.in.CursorStart()
+			return m, nil
+		case "ctrl+e":
+			m.in.CursorEnd()
+			return m, nil
+		case "ctrl+k":
+			m.in.SetCursor(3)
+			return m, nil
+		case "ctrl+h":
+			if m.in.EchoMode == textinput.EchoNone {
+				m.in.EchoMode = textinput.EchoNormal
+			} else {
+				m.in.EchoMode = textinput.EchoNone // typing works, nothing is shown
+			}
+			return m, nil
+		case "ctrl+l":
+			m.dark = !m.dark
+			if m.dark {
+				m.in.SetStyles(textinput.DefaultDarkStyles())
+			} else {
+				m.in.SetStyles(textinput.DefaultLightStyles())
+			}
+			return m, nil
+		}
+	}
+	var cmd tea.Cmd
+	m.in, cmd = m.in.Update(msg)
+	return m, cmd
+}
+
+func (m model) View() tea.View {
+	s := m.in.View() + "\n\n" + fmt.Sprintf(
+		"value %q • cursor %d • width %d • focused %v • virtual cursor %v\n"+
+			"all suggestions %v\nmatching %v (current #%d)\nprompt style set: %v\n\n"+
+			"ctrl+a/e start/end • ctrl+k cursor→3 • ctrl+h hide • ctrl+l theme • esc quit\n",
+		m.in.Value(), m.in.Position(), m.in.Width(), m.in.Focused(), m.in.VirtualCursor(),
+		m.in.AvailableSuggestions(), m.in.MatchedSuggestions(), m.in.CurrentSuggestionIndex(),
+		m.in.Styles().Focused.Prompt.String() != "")
+	return tea.NewView(s)
+}
+
+func main() {
+	_ = textinput.Paste // Cmd that pastes the clipboard (ctrl+v by default)
+	if _, err := tea.NewProgram(initialModel()).Run(); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>Bubble Tea v2.1.2 · Bubbles v2.2.2 · Lip Gloss v2.0.6 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles. Libraries © Charmbracelet, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>
