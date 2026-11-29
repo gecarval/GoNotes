@@ -7,22 +7,22 @@ import (
 )
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmd tea.Cmd
+	var handled bool
+	cmds := make([]tea.Cmd, 0, 5)
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
-		var cmd tea.Cmd
-		var handled bool
-		cmds := make([]tea.Cmd, 0, 5)
 		cmd, handled = modelStateMachine(&m, msg.String())
 		cmds = append(cmds, cmd)
-		if !handled {
-			m.textinput, cmd = m.textinput.Update(msg)
-			cmds = append(cmds, cmd)
-			m.textarea, cmd = m.textarea.Update(msg)
-			cmds = append(cmds, cmd)
-		}
+	}
+	if handled {
 		return m, tea.Batch(cmds...)
 	}
-	return m, nil
+	m.textinput, cmd = m.textinput.Update(msg)
+	cmds = append(cmds, cmd)
+	m.textarea, cmd = m.textarea.Update(msg)
+	cmds = append(cmds, cmd)
+	return m, tea.Batch(cmds...)
 }
 
 func modelStateMachine(m *model, key string) (tea.Cmd, bool) {
@@ -64,7 +64,6 @@ func titleViewUpdate(m *model, key string) (tea.Cmd, bool) {
 			m.state = bodyView
 			m.currNote.title = m.textinput.Value()
 			m.textinput.Blur()
-			m.textarea.SetValue("")
 			m.textarea.Focus()
 			return nil, true
 		}
