@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 
+	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -19,7 +20,7 @@ const (
 type model struct {
 	state     modelState
 	store     *Store
-	notes     []Note
+	notesList list.Model
 	currNote  Note
 	listIndex int
 	textarea  textarea.Model
@@ -34,7 +35,7 @@ func newModel(store *Store) model {
 	return model{
 		state:     listView,
 		store:     store,
-		notes:     notes,
+		notesList: notesList,
 		textarea:  textarea.New(),
 		textinput: textinput.New(),
 	}

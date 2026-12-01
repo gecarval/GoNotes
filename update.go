@@ -41,11 +41,30 @@ func listViewUpdate(m *model, key string) (tea.Cmd, bool) {
 	switch key {
 	case "ctrl+c":
 		return tea.Quit, true
+	case "k":
+		m.listIndex--
+		if m.listIndex >= len(m.notes) {
+			m.listIndex++
+		}
+		return nil, true
+	case "j":
+		m.listIndex++
+		if m.listIndex >= len(m.notes) {
+			m.listIndex--
+		}
+		return nil, true
 	case "n":
-		m.state = titleView
 		m.currNote = Note{}
-		m.textinput.SetValue("")
-		m.textarea.SetValue("")
+		m.state = titleView
+		m.textinput.SetValue(m.currNote.title)
+		m.textarea.SetValue(m.currNote.body)
+		m.textinput.Focus()
+		return nil, true
+	case "enter":
+		m.currNote = m.notes[m.listIndex]
+		m.state = titleView
+		m.textinput.SetValue(m.currNote.title)
+		m.textarea.SetValue(m.currNote.body)
 		m.textinput.Focus()
 		return nil, true
 	}
