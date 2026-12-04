@@ -10,7 +10,10 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-type modelState uint
+type (
+	modelState uint
+	refreshMsg []list.Item
+)
 
 const (
 	listView modelState = iota

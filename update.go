@@ -11,17 +11,22 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var handled bool
 	cmds := make([]tea.Cmd, 0, 5)
 	switch msg := msg.(type) {
+	case refreshMsg:
+		m.notesList.StopSpinner()
+		cmds = append(cmds, m.notesList.SetItems(msg))
+		cmds = append(cmds, m.notesList.NewStatusMessage("Refreshed"))
+	case tea.WindowSizeMsg:
+		m.notesList.SetSize(msg.Width, msg.Height)
 	case tea.KeyPressMsg:
 		cmd, handled = modelStateMachine(&m, msg.String())
 		cmds = append(cmds, cmd)
 	}
-	if handled {
-		return m, tea.Batch(cmds...)
+	if !handled {
+		m.textinput, cmd = m.textinput.Update(msg)
+		cmds = append(cmds, cmd)
+		m.textarea, cmd = m.textarea.Update(msg)
+		cmds = append(cmds, cmd)
 	}
-	m.textinput, cmd = m.textinput.Update(msg)
-	cmds = append(cmds, cmd)
-	m.textarea, cmd = m.textarea.Update(msg)
-	cmds = append(cmds, cmd)
 	return m, tea.Batch(cmds...)
 }
 
