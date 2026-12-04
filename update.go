@@ -38,30 +38,26 @@ func modelStateMachine(m *model, key string) (tea.Cmd, bool) {
 }
 
 func listViewUpdate(m *model, key string) (tea.Cmd, bool) {
+	editMode := false
 	switch key {
 	case "ctrl+c":
 		return tea.Quit, true
 	case "k":
-		m.listIndex--
-		if m.listIndex >= len(m.notes) {
-			m.listIndex++
-		}
+		m.notesList.CursorUp()
 		return nil, true
 	case "j":
-		m.listIndex++
-		if m.listIndex >= len(m.notes) {
-			m.listIndex--
-		}
+		m.notesList.CursorDown()
 		return nil, true
 	case "n":
 		m.currNote = Note{}
-		m.state = titleView
-		m.textinput.SetValue(m.currNote.title)
-		m.textarea.SetValue(m.currNote.body)
-		m.textinput.Focus()
-		return nil, true
+		editMode = true
 	case "enter":
-		m.currNote = m.notes[m.listIndex]
+		if n, ok := m.notesList.SelectedItem().(Note); ok {
+			m.currNote = n
+		}
+		editMode = true
+	}
+	if editMode {
 		m.state = titleView
 		m.textinput.SetValue(m.currNote.title)
 		m.textarea.SetValue(m.currNote.body)

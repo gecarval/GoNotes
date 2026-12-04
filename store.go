@@ -7,13 +7,6 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
-// Note is a single note as stored in the notes table.
-type Note struct {
-	id    int64
-	title string
-	body  string
-}
-
 // Store persists notes in a local SQLite database.
 type Store struct {
 	conn *sql.DB
