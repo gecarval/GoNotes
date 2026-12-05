@@ -9,10 +9,9 @@ func (m model) View() tea.View {
 	var content string
 
 	if m.state == listView {
-		newNoteStringFormat := "Notes List (press 'n' for new note)"
 		content = lipgloss.JoinVertical(
 			lipgloss.Center,
-			newNoteStringFormat,
+			m.notesList.View(),
 		)
 	} else {
 		content = lipgloss.JoinVertical(

@@ -11,17 +11,22 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var handled bool
 	cmds := make([]tea.Cmd, 0, 5)
 	switch msg := msg.(type) {
+	case refreshMsg:
+		m.notesList.StopSpinner()
+		cmds = append(cmds, m.notesList.SetItems(msg))
+		cmds = append(cmds, m.notesList.NewStatusMessage("Refreshed"))
+	case tea.WindowSizeMsg:
+		m.notesList.SetSize(msg.Width, msg.Height)
 	case tea.KeyPressMsg:
 		cmd, handled = modelStateMachine(&m, msg.String())
 		cmds = append(cmds, cmd)
 	}
-	if handled {
-		return m, tea.Batch(cmds...)
+	if !handled {
+		m.textinput, cmd = m.textinput.Update(msg)
+		cmds = append(cmds, cmd)
+		m.textarea, cmd = m.textarea.Update(msg)
+		cmds = append(cmds, cmd)
 	}
-	m.textinput, cmd = m.textinput.Update(msg)
-	cmds = append(cmds, cmd)
-	m.textarea, cmd = m.textarea.Update(msg)
-	cmds = append(cmds, cmd)
 	return m, tea.Batch(cmds...)
 }
 
@@ -38,14 +43,29 @@ func modelStateMachine(m *model, key string) (tea.Cmd, bool) {
 }
 
 func listViewUpdate(m *model, key string) (tea.Cmd, bool) {
+	editMode := false
 	switch key {
 	case "ctrl+c":
 		return tea.Quit, true
+	case "k":
+		m.notesList.CursorUp()
+		return nil, true
+	case "j":
+		m.notesList.CursorDown()
+		return nil, true
 	case "n":
-		m.state = titleView
 		m.currNote = Note{}
-		m.textinput.SetValue("")
-		m.textarea.SetValue("")
+		editMode = true
+	case "enter":
+		if n, ok := m.notesList.SelectedItem().(Note); ok {
+			m.currNote = n
+		}
+		editMode = true
+	}
+	if editMode {
+		m.state = titleView
+		m.textinput.SetValue(m.currNote.title)
+		m.textarea.SetValue(m.currNote.body)
 		m.textinput.Focus()
 		return nil, true
 	}
