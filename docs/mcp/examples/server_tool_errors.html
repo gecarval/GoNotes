@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - server tool errors</title>
+<link rel="stylesheet" href="../../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="../../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="server_resources.html">← server_resources</a><a href="../examples.html">all examples</a><a href="server_tool_schema.html">server_tool_schema →</a></div>
+<h1><span class="lib">MCP Go SDK</span> · tool errors vs protocol errors <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">An error returned from a ToolHandlerFor becomes a normal result with isError: true, so the model can read it and try again. Arguments that do not match the input schema are rejected by the SDK before your handler runs. Calling a tool that does not exist is a JSON-RPC (protocol) error.</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>demo client ⇄ server_tool_errors  (stdio)</span></div><pre class="term full"><span style="opacity:.55">$ demo client ⇄ ./server_tool_errors  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">calc</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/list</span> → 1 tool(s)
+  <span style="font-weight:bold">divide</span>(a*: number, b*: number)  <span style="opacity:.55">a / b</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">divide</span> {&quot;a&quot;:1,&quot;b&quot;:4}
+  <span style="color:#0dbc79">text </span>0.25
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">divide</span> {&quot;a&quot;:1,&quot;b&quot;:0}
+  <span style="color:#cd3131">isError: true</span>
+  <span style="color:#0dbc79">text </span>cannot divide by zero, pick another b
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">divide</span> {&quot;a&quot;:&quot;one&quot;,&quot;b&quot;:2}
+  <span style="color:#cd3131">isError: true</span>
+  <span style="color:#0dbc79">text </span>validating &quot;arguments&quot;: validating root: validating /properties/a: type: one has type &quot;string&quot;, want &quot;number&quot;
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">multiply</span> {&quot;a&quot;:2,&quot;b&quot;:3}
+  <span style="color:#cd3131">protocol error</span> calling &quot;tools/call&quot;: unknown tool &quot;multiply&quot;</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">mcp.CallToolRequest</span> <span class="chip type">mcp.CallToolResult</span> <span class="chip type">mcp.Content</span> <span class="chip type">mcp.TextContent</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-NewServer">mcp.NewServer</a> <span class="chip type">mcp.Implementation</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-AddTool">mcp.AddTool</a> <span class="chip type">mcp.Tool</span> <span class="chip type">mcp.StdioTransport</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-Run">mcp.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir server_tool_errors &amp;&amp; cd server_tool_errors
+go mod init server_tool_errors
+# save the code below as main.go, then:
+go get github.com/modelcontextprotocol/go-sdk@v1.9.0
+go mod tidy
+go build -o calc . &amp;&amp; claude mcp add calc -- &quot;$PWD/calc&quot;
+# or try it in a browser UI:
+npx @modelcontextprotocol/inspector &quot;$PWD/calc&quot;</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42</pre><pre class="code"><code><span class="c">// MCP Go SDK example - tool errors vs protocol errors</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// An error returned from a ToolHandlerFor becomes a normal result with</span>
+<span class="c">// isError: true, so the model can read it and try again. Arguments that do</span>
+<span class="c">// not match the input schema are rejected by the SDK before your handler</span>
+<span class="c">// runs. Calling a tool that does not exist is a JSON-RPC (protocol) error.</span>
+<span class="c">//</span>
+<span class="c">// Connect: go build -o calc . &amp;&amp; claude mcp add calc -- &quot;$PWD/calc&quot;</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+	<span class="s">&quot;strconv&quot;</span>
+
+	<span class="s">&quot;github.com/modelcontextprotocol/go-sdk/mcp&quot;</span>
+)
+
+<span class="k">type</span> DivideInput <span class="k">struct</span> {
+	A <span class="b">float64</span> <span class="s">`json:&quot;a&quot;`</span>
+	B <span class="b">float64</span> <span class="s">`json:&quot;b&quot;`</span>
+}
+
+<span class="k">func</span> <span class="f">divide</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in DivideInput) (*mcp.<span class="t">CallToolResult</span>, <span class="b">any</span>, <span class="b">error</span>) {
+	<span class="k">if</span> in.<span class="t">B</span> == <span class="n">0</span> {
+		<span class="c">// A tool error: the call &quot;worked&quot;, but the tool reports a failure.</span>
+		<span class="k">return</span> <span class="b">nil</span>, <span class="b">nil</span>, errors.<span class="f">New</span>(<span class="s">&quot;cannot divide by zero, pick another b&quot;</span>)
+	}
+	text := strconv.<span class="f">FormatFloat</span>(in.<span class="t">A</span>/in.<span class="t">B</span>, <span class="s">&#x27;g&#x27;</span>, -<span class="n">1</span>, <span class="n">64</span>)
+	<span class="k">return</span> &amp;mcp.<span class="t">CallToolResult</span>{Content: []mcp.<span class="t">Content</span>{&amp;mcp.<span class="t">TextContent</span>{Text: text}}}, <span class="b">nil</span>, <span class="b">nil</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	server := mcp.<span class="f">NewServer</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;calc&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, <span class="b">nil</span>)
+	mcp.<span class="f">AddTool</span>(server, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;divide&quot;</span>, Description: <span class="s">&quot;a / b&quot;</span>}, divide)
+	<span class="k">if</span> err := server.<span class="f">Run</span>(context.<span class="f">Background</span>(), &amp;mcp.<span class="t">StdioTransport</span>{}); err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="server_resources.html">← server_resources</a><a href="../examples.html">all examples</a><a href="server_tool_schema.html">server_tool_schema →</a></div>
+<script type="text/plain" id="rawsrc">// MCP Go SDK example - tool errors vs protocol errors
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// An error returned from a ToolHandlerFor becomes a normal result with
+// isError: true, so the model can read it and try again. Arguments that do
+// not match the input schema are rejected by the SDK before your handler
+// runs. Calling a tool that does not exist is a JSON-RPC (protocol) error.
+//
+// Connect: go build -o calc . && claude mcp add calc -- "$PWD/calc"
+package main
+
+import (
+	"context"
+	"errors"
+	"log"
+	"strconv"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type DivideInput struct {
+	A float64 `json:"a"`
+	B float64 `json:"b"`
+}
+
+func divide(ctx context.Context, req *mcp.CallToolRequest, in DivideInput) (*mcp.CallToolResult, any, error) {
+	if in.B == 0 {
+		// A tool error: the call "worked", but the tool reports a failure.
+		return nil, nil, errors.New("cannot divide by zero, pick another b")
+	}
+	text := strconv.FormatFloat(in.A/in.B, 'g', -1, 64)
+	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
+}
+
+func main() {
+	server := mcp.NewServer(&mcp.Implementation{Name: "calc", Version: "v1.0.0"}, nil)
+	mcp.AddTool(server, &mcp.Tool{Name: "divide", Description: "a / b"}, divide)
+	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
+		log.Fatal(err)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

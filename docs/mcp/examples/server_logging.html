@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - server logging</title>
+<link rel="stylesheet" href="../../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="../../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="server_dynamic_tools.html">← server_dynamic_tools</a><a href="../examples.html">all examples</a><a href="server_low_level_tool.html">server_low_level_tool →</a></div>
+<h1><span class="lib">MCP Go SDK</span> · logging to the client with slog <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">NewLoggingHandler is a slog.Handler that sends notifications/message to the client of one session. The client picks the minimum level with logging/setLevel; messages below it are dropped. Note: the logging feature is deprecated in protocol version 2026-07-28 (SEP-2577) but still works; plain stderr logs are the long-term option for stdio servers.</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>demo client ⇄ server_logging  (stdio)</span></div><pre class="term full"><span style="opacity:.55">$ demo client ⇄ ./server_logging  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">deploy</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">logging/setLevel</span> info
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">deploy</span> {&quot;service&quot;:&quot;api&quot;}
+  <span style="color:#e5e510">← log info</span> [deploy] {&quot;msg&quot;:&quot;rolling out&quot;,&quot;replicas&quot;:3,&quot;service&quot;:&quot;api&quot;}
+  <span style="color:#e5e510">← log warning</span> [deploy] {&quot;msg&quot;:&quot;one replica slow to start&quot;,&quot;replica&quot;:2}
+  <span style="color:#0dbc79">text </span>api deployed
+<span style="color:#11a8cd">logging/setLevel</span> debug
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">deploy</span> {&quot;service&quot;:&quot;web&quot;}
+  <span style="color:#e5e510">← log debug</span> [deploy] {&quot;msg&quot;:&quot;resolving image&quot;,&quot;service&quot;:&quot;web&quot;}
+  <span style="color:#e5e510">← log info</span> [deploy] {&quot;msg&quot;:&quot;rolling out&quot;,&quot;replicas&quot;:3,&quot;service&quot;:&quot;web&quot;}
+  <span style="color:#e5e510">← log warning</span> [deploy] {&quot;msg&quot;:&quot;one replica slow to start&quot;,&quot;replica&quot;:2}
+  <span style="color:#0dbc79">text </span>web deployed</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">mcp.CallToolRequest</span> <span class="chip type">mcp.CallToolResult</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-NewLoggingHandler">mcp.NewLoggingHandler</a> <span class="chip type">mcp.LoggingHandlerOptions</span> <span class="chip type">mcp.Content</span> <span class="chip type">mcp.TextContent</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-NewServer">mcp.NewServer</a> <span class="chip type">mcp.Implementation</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-AddTool">mcp.AddTool</a> <span class="chip type">mcp.Tool</span> <span class="chip type">mcp.StdioTransport</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-Run">mcp.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir server_logging &amp;&amp; cd server_logging
+go mod init server_logging
+# save the code below as main.go, then:
+go get github.com/modelcontextprotocol/go-sdk@v1.9.0
+go mod tidy
+go build -o deploy . &amp;&amp; claude mcp add deploy -- &quot;$PWD/deploy&quot;
+# or try it in a browser UI:
+npx @modelcontextprotocol/inspector &quot;$PWD/deploy&quot;</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40</pre><pre class="code"><code><span class="c">// MCP Go SDK example - logging to the client with slog</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// NewLoggingHandler is a slog.Handler that sends notifications/message to</span>
+<span class="c">// the client of one session. The client picks the minimum level with</span>
+<span class="c">// logging/setLevel; messages below it are dropped. Note: the logging</span>
+<span class="c">// feature is deprecated in protocol version 2026-07-28 (SEP-2577) but still</span>
+<span class="c">// works; plain stderr logs are the long-term option for stdio servers.</span>
+<span class="c">//</span>
+<span class="c">// Connect: go build -o deploy . &amp;&amp; claude mcp add deploy -- &quot;$PWD/deploy&quot;</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+	<span class="s">&quot;log/slog&quot;</span>
+
+	<span class="s">&quot;github.com/modelcontextprotocol/go-sdk/mcp&quot;</span>
+)
+
+<span class="k">type</span> DeployInput <span class="k">struct</span> {
+	Service <span class="b">string</span> <span class="s">`json:&quot;service&quot;`</span>
+}
+
+<span class="k">func</span> <span class="f">deploy</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in DeployInput) (*mcp.<span class="t">CallToolResult</span>, <span class="b">any</span>, <span class="b">error</span>) {
+	logger := slog.<span class="f">New</span>(mcp.<span class="f">NewLoggingHandler</span>(req.<span class="t">Session</span>, &amp;mcp.<span class="t">LoggingHandlerOptions</span>{LoggerName: <span class="s">&quot;deploy&quot;</span>}))
+	logger.<span class="f">Debug</span>(<span class="s">&quot;resolving image&quot;</span>, <span class="s">&quot;service&quot;</span>, in.<span class="t">Service</span>)
+	logger.<span class="f">Info</span>(<span class="s">&quot;rolling out&quot;</span>, <span class="s">&quot;service&quot;</span>, in.<span class="t">Service</span>, <span class="s">&quot;replicas&quot;</span>, <span class="n">3</span>)
+	logger.<span class="f">Warn</span>(<span class="s">&quot;one replica slow to start&quot;</span>, <span class="s">&quot;replica&quot;</span>, <span class="n">2</span>)
+	<span class="k">return</span> &amp;mcp.<span class="t">CallToolResult</span>{Content: []mcp.<span class="t">Content</span>{&amp;mcp.<span class="t">TextContent</span>{Text: in.<span class="t">Service</span> + <span class="s">&quot; deployed&quot;</span>}}}, <span class="b">nil</span>, <span class="b">nil</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	server := mcp.<span class="f">NewServer</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;deploy&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, <span class="b">nil</span>)
+	mcp.<span class="f">AddTool</span>(server, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;deploy&quot;</span>, Description: <span class="s">&quot;deploy a service&quot;</span>}, deploy)
+	<span class="k">if</span> err := server.<span class="f">Run</span>(context.<span class="f">Background</span>(), &amp;mcp.<span class="t">StdioTransport</span>{}); err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="server_dynamic_tools.html">← server_dynamic_tools</a><a href="../examples.html">all examples</a><a href="server_low_level_tool.html">server_low_level_tool →</a></div>
+<script type="text/plain" id="rawsrc">// MCP Go SDK example - logging to the client with slog
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// NewLoggingHandler is a slog.Handler that sends notifications/message to
+// the client of one session. The client picks the minimum level with
+// logging/setLevel; messages below it are dropped. Note: the logging
+// feature is deprecated in protocol version 2026-07-28 (SEP-2577) but still
+// works; plain stderr logs are the long-term option for stdio servers.
+//
+// Connect: go build -o deploy . && claude mcp add deploy -- "$PWD/deploy"
+package main
+
+import (
+	"context"
+	"log"
+	"log/slog"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type DeployInput struct {
+	Service string `json:"service"`
+}
+
+func deploy(ctx context.Context, req *mcp.CallToolRequest, in DeployInput) (*mcp.CallToolResult, any, error) {
+	logger := slog.New(mcp.NewLoggingHandler(req.Session, &mcp.LoggingHandlerOptions{LoggerName: "deploy"}))
+	logger.Debug("resolving image", "service", in.Service)
+	logger.Info("rolling out", "service", in.Service, "replicas", 3)
+	logger.Warn("one replica slow to start", "replica", 2)
+	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: in.Service + " deployed"}}}, nil, nil
+}
+
+func main() {
+	server := mcp.NewServer(&mcp.Implementation{Name: "deploy", Version: "v1.0.0"}, nil)
+	mcp.AddTool(server, &mcp.Tool{Name: "deploy", Description: "deploy a service"}, deploy)
+	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
+		log.Fatal(err)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - app notes</title>
+<link rel="stylesheet" href="../../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="../../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example apps">
+<div class="exnav"><a href="transport_streamable_http.html">← transport_streamable_http</a><a href="../examples.html">all examples</a><span></span></div>
+<h1><span class="lib">MCP Go SDK</span> · notes server (tools + resources + prompt) <span class="difficulty">⭐⭐⭐⭐</span></h1>
+<p class="exdesc">A complete small server: tools to add, list and search notes, a resource template to read one note by id, and a prompt that asks the model to summarize the notes. Notes live in memory; swap the map for database/sql to make them persistent.</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>demo client ⇄ app_notes  (stdio)</span></div><pre class="term full"><span style="opacity:.55">$ demo client ⇄ ./app_notes  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">notes</span> v1.0.0  [tools resources prompts logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+  <span style="opacity:.55">instructions:</span> Personal notes. Search before adding to avoid duplicates.
+<span style="color:#11a8cd">tools/list</span> → 3 tool(s)
+  <span style="font-weight:bold">add_note</span>(body*: string, title*: string)  <span style="opacity:.55">create a note</span>
+    <span style="opacity:.55">→ output: {body*: string, id*: integer, title*: string}</span>
+  <span style="font-weight:bold">list_notes</span>() <span style="color:#bc3fbc">[readOnly closedWorld]</span>  <span style="opacity:.55">list every note</span>
+    <span style="opacity:.55">→ output: {notes*: []object}</span>
+  <span style="font-weight:bold">search_notes</span>(query*: string) <span style="color:#bc3fbc">[readOnly closedWorld]</span>  <span style="opacity:.55">find notes containing a text</span>
+    <span style="opacity:.55">→ output: {notes*: []object}</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">search_notes</span> {&quot;query&quot;:&quot;go&quot;}
+  <span style="color:#0dbc79">structured</span> {&quot;notes&quot;:[{&quot;body&quot;:&quot;read the Go SDK docs&quot;,&quot;id&quot;:2,&quot;title&quot;:&quot;mcp&quot;}]}
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">add_note</span> {&quot;body&quot;:&quot;FTS5 search for GoNotes&quot;,&quot;title&quot;:&quot;ideas&quot;}
+  <span style="color:#0dbc79">structured</span> {&quot;body&quot;:&quot;FTS5 search for GoNotes&quot;,&quot;id&quot;:3,&quot;title&quot;:&quot;ideas&quot;}
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">add_note</span> {&quot;body&quot;:&quot;x&quot;,&quot;title&quot;:&quot; &quot;}
+  <span style="color:#cd3131">isError: true</span>
+  <span style="color:#0dbc79">text </span>title must not be empty
+<span style="color:#11a8cd">resources/read</span> note://3
+  <span style="color:#0dbc79">text/plain</span> ideas
+             
+             FTS5 search for GoNotes
+<span style="color:#11a8cd">prompts/get</span> <span style="font-weight:bold">summarize_notes</span> {}
+  <span style="color:#0dbc79">user</span> Summarize my notes in three bullets:
+       - groceries: milk, eggs, coffee
+       - mcp: read the Go SDK docs
+       - ideas: FTS5 search for GoNotes</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><a class="chip apps" href="../cheatsheet.html#fn-mcp-NewServer">mcp.NewServer</a> <span class="chip type">mcp.Implementation</span> <span class="chip type">mcp.ServerOptions</span> <a class="chip apps" href="../cheatsheet.html#fn-mcp-AddTool">mcp.AddTool</a> <span class="chip type">mcp.Tool</span> <span class="chip type">mcp.CallToolRequest</span> <span class="chip type">mcp.CallToolResult</span> <span class="chip type">mcp.ToolAnnotations</span> <span class="chip type">mcp.ResourceTemplate</span> <span class="chip type">mcp.ReadResourceRequest</span> <span class="chip type">mcp.ReadResourceResult</span> <a class="chip apps" href="../cheatsheet.html#fn-mcp-ResourceNotFoundError">mcp.ResourceNotFoundError</a> <span class="chip type">mcp.ResourceContents</span> <span class="chip type">mcp.Prompt</span> <span class="chip type">mcp.GetPromptRequest</span> <span class="chip type">mcp.GetPromptResult</span> <span class="chip type">mcp.PromptMessage</span> <span class="chip type">mcp.TextContent</span> <span class="chip type">mcp.StdioTransport</span> <a class="chip apps" href="../cheatsheet.html#fn-mcp-AddResourceTemplate">mcp.AddResourceTemplate</a> <a class="chip apps" href="../cheatsheet.html#fn-mcp-AddPrompt">mcp.AddPrompt</a> <a class="chip apps" href="../cheatsheet.html#fn-mcp-Run">mcp.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir app_notes &amp;&amp; cd app_notes
+go mod init app_notes
+# save the code below as main.go, then:
+go get github.com/modelcontextprotocol/go-sdk@v1.9.0
+go mod tidy
+go build -o notes . &amp;&amp; claude mcp add notes -- &quot;$PWD/notes&quot;
+# or try it in a browser UI:
+npx @modelcontextprotocol/inspector &quot;$PWD/notes&quot;</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135</pre><pre class="code"><code><span class="c">// MCP Go SDK example - notes server (tools + resources + prompt)</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★★] 4/4</span>
+<span class="c">//</span>
+<span class="c">// A complete small server: tools to add, list and search notes, a resource</span>
+<span class="c">// template to read one note by id, and a prompt that asks the model to</span>
+<span class="c">// summarize the notes. Notes live in memory; swap the map for database/sql</span>
+<span class="c">// to make them persistent.</span>
+<span class="c">//</span>
+<span class="c">// Connect: go build -o notes . &amp;&amp; claude mcp add notes -- &quot;$PWD/notes&quot;</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+	<span class="s">&quot;slices&quot;</span>
+	<span class="s">&quot;strconv&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+	<span class="s">&quot;sync&quot;</span>
+
+	<span class="s">&quot;github.com/modelcontextprotocol/go-sdk/mcp&quot;</span>
+)
+
+<span class="k">type</span> Note <span class="k">struct</span> {
+	ID    <span class="b">int</span>    <span class="s">`json:&quot;id&quot;`</span>
+	Title <span class="b">string</span> <span class="s">`json:&quot;title&quot;`</span>
+	Body  <span class="b">string</span> <span class="s">`json:&quot;body&quot;`</span>
+}
+
+<span class="k">type</span> Store <span class="k">struct</span> {
+	mu    sync.<span class="t">Mutex</span>
+	notes <span class="k">map</span>[<span class="b">int</span>]Note
+	next  <span class="b">int</span>
+}
+
+<span class="k">func</span> (s *Store) <span class="f">Add</span>(title, body <span class="b">string</span>) Note {
+	s.mu.<span class="f">Lock</span>()
+	<span class="k">defer</span> s.mu.<span class="f">Unlock</span>()
+	s.next++
+	n := Note{ID: s.next, Title: title, Body: body}
+	s.<span class="f">notes</span>[n.<span class="t">ID</span>] = n
+	<span class="k">return</span> n
+}
+
+<span class="k">func</span> (s *Store) <span class="f">All</span>() []Note {
+	s.mu.<span class="f">Lock</span>()
+	<span class="k">defer</span> s.mu.<span class="f">Unlock</span>()
+	out := <span class="b">make</span>([]Note, <span class="n">0</span>, <span class="b">len</span>(s.notes))
+	<span class="k">for</span> _, n := <span class="k">range</span> s.notes {
+		out = <span class="b">append</span>(out, n)
+	}
+	slices.<span class="f">SortFunc</span>(out, <span class="k">func</span>(a, b Note) <span class="b">int</span> { <span class="k">return</span> a.<span class="t">ID</span> - b.<span class="t">ID</span> })
+	<span class="k">return</span> out
+}
+
+<span class="k">type</span> AddInput <span class="k">struct</span> {
+	Title <span class="b">string</span> <span class="s">`json:&quot;title&quot; jsonschema:&quot;short title&quot;`</span>
+	Body  <span class="b">string</span> <span class="s">`json:&quot;body&quot; jsonschema:&quot;the note text&quot;`</span>
+}
+
+<span class="k">type</span> SearchInput <span class="k">struct</span> {
+	Query <span class="b">string</span> <span class="s">`json:&quot;query&quot; jsonschema:&quot;text to look for in titles and bodies (case-insensitive)&quot;`</span>
+}
+
+<span class="k">type</span> NotesOutput <span class="k">struct</span> {
+	Notes []Note <span class="s">`json:&quot;notes&quot;`</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	store := &amp;Store{notes: <span class="k">map</span>[<span class="b">int</span>]Note{}}
+	store.<span class="f">Add</span>(<span class="s">&quot;groceries&quot;</span>, <span class="s">&quot;milk, eggs, coffee&quot;</span>)
+	store.<span class="f">Add</span>(<span class="s">&quot;mcp&quot;</span>, <span class="s">&quot;read the Go SDK docs&quot;</span>)
+
+	server := mcp.<span class="f">NewServer</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;notes&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, &amp;mcp.<span class="t">ServerOptions</span>{
+		Instructions: <span class="s">&quot;Personal notes. Search before adding to avoid duplicates.&quot;</span>,
+	})
+
+	mcp.<span class="f">AddTool</span>(server, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;add_note&quot;</span>, Description: <span class="s">&quot;create a note&quot;</span>},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in AddInput) (*mcp.<span class="t">CallToolResult</span>, Note, <span class="b">error</span>) {
+			<span class="k">if</span> strings.<span class="f">TrimSpace</span>(in.<span class="t">Title</span>) == <span class="s">&quot;&quot;</span> {
+				<span class="k">return</span> <span class="b">nil</span>, Note{}, fmt.<span class="f">Errorf</span>(<span class="s">&quot;title must not be empty&quot;</span>)
+			}
+			<span class="k">return</span> <span class="b">nil</span>, store.<span class="f">Add</span>(in.<span class="t">Title</span>, in.<span class="t">Body</span>), <span class="b">nil</span>
+		})
+
+	no := <span class="b">false</span>
+	mcp.<span class="f">AddTool</span>(server, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;list_notes&quot;</span>, Description: <span class="s">&quot;list every note&quot;</span>,
+		Annotations: &amp;mcp.<span class="t">ToolAnnotations</span>{ReadOnlyHint: <span class="b">true</span>, OpenWorldHint: &amp;no}},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in <span class="k">struct</span>{}) (*mcp.<span class="t">CallToolResult</span>, NotesOutput, <span class="b">error</span>) {
+			<span class="k">return</span> <span class="b">nil</span>, NotesOutput{Notes: store.<span class="f">All</span>()}, <span class="b">nil</span>
+		})
+
+	mcp.<span class="f">AddTool</span>(server, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;search_notes&quot;</span>, Description: <span class="s">&quot;find notes containing a text&quot;</span>,
+		Annotations: &amp;mcp.<span class="t">ToolAnnotations</span>{ReadOnlyHint: <span class="b">true</span>, OpenWorldHint: &amp;no}},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in SearchInput) (*mcp.<span class="t">CallToolResult</span>, NotesOutput, <span class="b">error</span>) {
+			q := strings.<span class="f">ToLower</span>(in.<span class="t">Query</span>)
+			out := NotesOutput{Notes: []Note{}}
+			<span class="k">for</span> _, n := <span class="k">range</span> store.<span class="f">All</span>() {
+				<span class="k">if</span> strings.<span class="f">Contains</span>(strings.<span class="f">ToLower</span>(n.<span class="t">Title</span>+<span class="s">&quot; &quot;</span>+n.<span class="t">Body</span>), q) {
+					out.<span class="t">Notes</span> = <span class="b">append</span>(out.<span class="t">Notes</span>, n)
+				}
+			}
+			<span class="k">return</span> <span class="b">nil</span>, out, <span class="b">nil</span>
+		})
+
+	server.<span class="f">AddResourceTemplate</span>(&amp;mcp.<span class="t">ResourceTemplate</span>{Name: <span class="s">&quot;note&quot;</span>, URITemplate: <span class="s">&quot;note://{id}&quot;</span>, MIMEType: <span class="s">&quot;text/plain&quot;</span>},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">ReadResourceRequest</span>) (*mcp.<span class="t">ReadResourceResult</span>, <span class="b">error</span>) {
+			id, err := strconv.<span class="f">Atoi</span>(strings.<span class="f">TrimPrefix</span>(req.<span class="t">Params</span>.<span class="t">URI</span>, <span class="s">&quot;note://&quot;</span>))
+			<span class="k">if</span> err != <span class="b">nil</span> {
+				<span class="k">return</span> <span class="b">nil</span>, mcp.<span class="f">ResourceNotFoundError</span>(req.<span class="t">Params</span>.<span class="t">URI</span>)
+			}
+			<span class="k">for</span> _, n := <span class="k">range</span> store.<span class="f">All</span>() {
+				<span class="k">if</span> n.<span class="t">ID</span> == id {
+					<span class="k">return</span> &amp;mcp.<span class="t">ReadResourceResult</span>{Contents: []*mcp.<span class="t">ResourceContents</span>{
+						{URI: req.<span class="t">Params</span>.<span class="t">URI</span>, MIMEType: <span class="s">&quot;text/plain&quot;</span>, Text: n.<span class="t">Title</span> + <span class="s">&quot;\n\n&quot;</span> + n.<span class="t">Body</span>}}}, <span class="b">nil</span>
+				}
+			}
+			<span class="k">return</span> <span class="b">nil</span>, mcp.<span class="f">ResourceNotFoundError</span>(req.<span class="t">Params</span>.<span class="t">URI</span>)
+		})
+
+	server.<span class="f">AddPrompt</span>(&amp;mcp.<span class="t">Prompt</span>{Name: <span class="s">&quot;summarize_notes&quot;</span>, Description: <span class="s">&quot;summarize all notes&quot;</span>},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">GetPromptRequest</span>) (*mcp.<span class="t">GetPromptResult</span>, <span class="b">error</span>) {
+			<span class="k">var</span> b strings.<span class="t">Builder</span>
+			<span class="k">for</span> _, n := <span class="k">range</span> store.<span class="f">All</span>() {
+				fmt.<span class="f">Fprintf</span>(&amp;b, <span class="s">&quot;- %s: %s\n&quot;</span>, n.<span class="t">Title</span>, n.<span class="t">Body</span>)
+			}
+			<span class="k">return</span> &amp;mcp.<span class="t">GetPromptResult</span>{Messages: []*mcp.<span class="t">PromptMessage</span>{{Role: <span class="s">&quot;user&quot;</span>,
+				Content: &amp;mcp.<span class="t">TextContent</span>{Text: <span class="s">&quot;Summarize my notes in three bullets:\n&quot;</span> + b.<span class="f">String</span>()}}}}, <span class="b">nil</span>
+		})
+
+	<span class="k">if</span> err := server.<span class="f">Run</span>(context.<span class="f">Background</span>(), &amp;mcp.<span class="t">StdioTransport</span>{}); err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="transport_streamable_http.html">← transport_streamable_http</a><a href="../examples.html">all examples</a><span></span></div>
+<script type="text/plain" id="rawsrc">// MCP Go SDK example - notes server (tools + resources + prompt)
+//
+// Example complexity rating: [★★★★] 4/4
+//
+// A complete small server: tools to add, list and search notes, a resource
+// template to read one note by id, and a prompt that asks the model to
+// summarize the notes. Notes live in memory; swap the map for database/sql
+// to make them persistent.
+//
+// Connect: go build -o notes . && claude mcp add notes -- "$PWD/notes"
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type Note struct {
+	ID    int    `json:"id"`
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
+
+type Store struct {
+	mu    sync.Mutex
+	notes map[int]Note
+	next  int
+}
+
+func (s *Store) Add(title, body string) Note {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.next++
+	n := Note{ID: s.next, Title: title, Body: body}
+	s.notes[n.ID] = n
+	return n
+}
+
+func (s *Store) All() []Note {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Note, 0, len(s.notes))
+	for _, n := range s.notes {
+		out = append(out, n)
+	}
+	slices.SortFunc(out, func(a, b Note) int { return a.ID - b.ID })
+	return out
+}
+
+type AddInput struct {
+	Title string `json:"title" jsonschema:"short title"`
+	Body  string `json:"body" jsonschema:"the note text"`
+}
+
+type SearchInput struct {
+	Query string `json:"query" jsonschema:"text to look for in titles and bodies (case-insensitive)"`
+}
+
+type NotesOutput struct {
+	Notes []Note `json:"notes"`
+}
+
+func main() {
+	store := &Store{notes: map[int]Note{}}
+	store.Add("groceries", "milk, eggs, coffee")
+	store.Add("mcp", "read the Go SDK docs")
+
+	server := mcp.NewServer(&mcp.Implementation{Name: "notes", Version: "v1.0.0"}, &mcp.ServerOptions{
+		Instructions: "Personal notes. Search before adding to avoid duplicates.",
+	})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "add_note", Description: "create a note"},
+		func(ctx context.Context, req *mcp.CallToolRequest, in AddInput) (*mcp.CallToolResult, Note, error) {
+			if strings.TrimSpace(in.Title) == "" {
+				return nil, Note{}, fmt.Errorf("title must not be empty")
+			}
+			return nil, store.Add(in.Title, in.Body), nil
+		})
+
+	no := false
+	mcp.AddTool(server, &mcp.Tool{Name: "list_notes", Description: "list every note",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &no}},
+		func(ctx context.Context, req *mcp.CallToolRequest, in struct{}) (*mcp.CallToolResult, NotesOutput, error) {
+			return nil, NotesOutput{Notes: store.All()}, nil
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "search_notes", Description: "find notes containing a text",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &no}},
+		func(ctx context.Context, req *mcp.CallToolRequest, in SearchInput) (*mcp.CallToolResult, NotesOutput, error) {
+			q := strings.ToLower(in.Query)
+			out := NotesOutput{Notes: []Note{}}
+			for _, n := range store.All() {
+				if strings.Contains(strings.ToLower(n.Title+" "+n.Body), q) {
+					out.Notes = append(out.Notes, n)
+				}
+			}
+			return nil, out, nil
+		})
+
+	server.AddResourceTemplate(&mcp.ResourceTemplate{Name: "note", URITemplate: "note://{id}", MIMEType: "text/plain"},
+		func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+			id, err := strconv.Atoi(strings.TrimPrefix(req.Params.URI, "note://"))
+			if err != nil {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			for _, n := range store.All() {
+				if n.ID == id {
+					return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{
+						{URI: req.Params.URI, MIMEType: "text/plain", Text: n.Title + "\n\n" + n.Body}}}, nil
+				}
+			}
+			return nil, mcp.ResourceNotFoundError(req.Params.URI)
+		})
+
+	server.AddPrompt(&mcp.Prompt{Name: "summarize_notes", Description: "summarize all notes"},
+		func(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+			var b strings.Builder
+			for _, n := range store.All() {
+				fmt.Fprintf(&b, "- %s: %s\n", n.Title, n.Body)
+			}
+			return &mcp.GetPromptResult{Messages: []*mcp.PromptMessage{{Role: "user",
+				Content: &mcp.TextContent{Text: "Summarize my notes in three bullets:\n" + b.String()}}}}, nil
+		})
+
+	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
+		log.Fatal(err)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

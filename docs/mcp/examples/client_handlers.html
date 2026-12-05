@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - client handlers</title>
+<link rel="stylesheet" href="../../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="../../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example shapes">
+<div class="exnav"><a href="client_list_features.html">← client_list_features</a><a href="../examples.html">all examples</a><a href="transport_in_memory.html">transport_in_memory →</a></div>
+<h1><span class="lib">MCP Go SDK</span> · client handlers for server messages <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">A client is not only a caller: servers send it notifications (progress, log messages, list changes) and requests (elicitation). Each one has a handler in ClientOptions. Setting ElicitationHandler also tells the server the client supports elicitation. Note the tool runs twice: once to ask, once (automatically retried) with the answer.</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .</span></div><pre class="term full"><span style="opacity:.55">$ go run .</span>
+[elicit] &quot;Save the results?&quot; -&gt; answering yes
+[log info] map[msg:starting work]
+[progress] 1/2
+[progress] 2/2
+result: done, user said accept map[save:true]</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">mcp.Server</span> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-NewServer">mcp.NewServer</a> <span class="chip type">mcp.Implementation</span> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-AddTool">mcp.AddTool</a> <span class="chip type">mcp.Tool</span> <span class="chip type">mcp.CallToolRequest</span> <span class="chip type">mcp.CallToolResult</span> <span class="chip type">mcp.ElicitResult</span> <span class="chip type">mcp.InputRequestMap</span> <span class="chip type">mcp.ElicitParams</span> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-NewLoggingHandler">mcp.NewLoggingHandler</a> <span class="chip type">mcp.ProgressNotificationParams</span> <span class="chip type">mcp.Content</span> <span class="chip type">mcp.TextContent</span> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-NewClient">mcp.NewClient</a> <span class="chip type">mcp.ClientOptions</span> <span class="chip type">mcp.LoggingMessageRequest</span> <span class="chip type">mcp.ProgressNotificationClientRequest</span> <span class="chip type">mcp.ElicitRequest</span> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-NewInMemoryTransports">mcp.NewInMemoryTransports</a> <span class="chip type">mcp.SetLoggingLevelParams</span> <span class="chip type">mcp.CallToolParams</span> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-NotifyProgress">mcp.NotifyProgress</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-Connect">mcp.Connect</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-Close">mcp.Close</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-SetLoggingLevel">mcp.SetLoggingLevel</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-CallTool">mcp.CallTool</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir client_handlers &amp;&amp; cd client_handlers
+go mod init client_handlers
+# save the code below as main.go, then:
+go get github.com/modelcontextprotocol/go-sdk@v1.9.0
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85</pre><pre class="code"><code><span class="c">// MCP Go SDK example - client handlers for server messages</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// A client is not only a caller: servers send it notifications (progress,</span>
+<span class="c">// log messages, list changes) and requests (elicitation). Each one has a</span>
+<span class="c">// handler in ClientOptions. Setting ElicitationHandler also tells the</span>
+<span class="c">// server the client supports elicitation. Note the tool runs twice: once</span>
+<span class="c">// to ask, once (automatically retried) with the answer.</span>
+<span class="c">//</span>
+<span class="c">// Run: go run .</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+	<span class="s">&quot;log/slog&quot;</span>
+
+	<span class="s">&quot;github.com/modelcontextprotocol/go-sdk/mcp&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">newServer</span>() *mcp.<span class="t">Server</span> {
+	s := mcp.<span class="f">NewServer</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;busy&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, <span class="b">nil</span>)
+	mcp.<span class="f">AddTool</span>(s, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;work&quot;</span>, Description: <span class="s">&quot;does some work&quot;</span>},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in <span class="k">struct</span>{}) (*mcp.<span class="t">CallToolResult</span>, <span class="b">any</span>, <span class="b">error</span>) {
+			<span class="c">// Protocol 2026-07-28: ask for input by returning InputRequests. The</span>
+			<span class="c">// client&#x27;s multi round-trip middleware calls ElicitationHandler and</span>
+			<span class="c">// retries this call with the answer in InputResponses.</span>
+			ans, ok := req.<span class="t">Params</span>.<span class="f">InputResponses</span>[<span class="s">&quot;save&quot;</span>].(*mcp.<span class="t">ElicitResult</span>)
+			<span class="k">if</span> !ok {
+				<span class="k">return</span> &amp;mcp.<span class="t">CallToolResult</span>{InputRequests: mcp.<span class="t">InputRequestMap</span>{<span class="s">&quot;save&quot;</span>: &amp;mcp.<span class="t">ElicitParams</span>{
+					Message: <span class="s">&quot;Save the results?&quot;</span>,
+					RequestedSchema: <span class="k">map</span>[<span class="b">string</span>]<span class="b">any</span>{<span class="s">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+						<span class="s">&quot;properties&quot;</span>: <span class="k">map</span>[<span class="b">string</span>]<span class="b">any</span>{<span class="s">&quot;save&quot;</span>: <span class="k">map</span>[<span class="b">string</span>]<span class="b">any</span>{<span class="s">&quot;type&quot;</span>: <span class="s">&quot;boolean&quot;</span>}}},
+				}}}, <span class="b">nil</span>, <span class="b">nil</span>
+			}
+			slog.<span class="f">New</span>(mcp.<span class="f">NewLoggingHandler</span>(req.<span class="t">Session</span>, <span class="b">nil</span>)).<span class="f">Info</span>(<span class="s">&quot;starting work&quot;</span>)
+			<span class="k">for</span> i := <span class="n">1</span>; i &lt;= <span class="n">2</span>; i++ {
+				req.<span class="t">Session</span>.<span class="f">NotifyProgress</span>(ctx, &amp;mcp.<span class="t">ProgressNotificationParams</span>{
+					ProgressToken: req.<span class="t">Params</span>.<span class="f">GetProgressToken</span>(), Progress: <span class="b">float64</span>(i), Total: <span class="n">2</span>})
+			}
+			text := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;done, user said %s %v&quot;</span>, ans.<span class="t">Action</span>, ans.<span class="t">Content</span>)
+			<span class="k">return</span> &amp;mcp.<span class="t">CallToolResult</span>{Content: []mcp.<span class="t">Content</span>{&amp;mcp.<span class="t">TextContent</span>{Text: text}}}, <span class="b">nil</span>, <span class="b">nil</span>
+		})
+	<span class="k">return</span> s
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	ctx := context.<span class="f">Background</span>()
+	client := mcp.<span class="f">NewClient</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;handlers&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, &amp;mcp.<span class="t">ClientOptions</span>{
+		LoggingMessageHandler: <span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">LoggingMessageRequest</span>) {
+			fmt.<span class="f">Printf</span>(<span class="s">&quot;[log %s] %v\n&quot;</span>, req.<span class="t">Params</span>.<span class="t">Level</span>, req.<span class="t">Params</span>.<span class="t">Data</span>)
+		},
+		ProgressNotificationHandler: <span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">ProgressNotificationClientRequest</span>) {
+			fmt.<span class="f">Printf</span>(<span class="s">&quot;[progress] %v/%v\n&quot;</span>, req.<span class="t">Params</span>.<span class="t">Progress</span>, req.<span class="t">Params</span>.<span class="t">Total</span>)
+		},
+		ElicitationHandler: <span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">ElicitRequest</span>) (*mcp.<span class="t">ElicitResult</span>, <span class="b">error</span>) {
+			fmt.<span class="f">Printf</span>(<span class="s">&quot;[elicit] %q -&gt; answering yes\n&quot;</span>, req.<span class="t">Params</span>.<span class="t">Message</span>)
+			<span class="k">return</span> &amp;mcp.<span class="t">ElicitResult</span>{Action: <span class="s">&quot;accept&quot;</span>, Content: <span class="k">map</span>[<span class="b">string</span>]<span class="b">any</span>{<span class="s">&quot;save&quot;</span>: <span class="b">true</span>}}, <span class="b">nil</span>
+		},
+	})
+
+	st, ct := mcp.<span class="f">NewInMemoryTransports</span>()
+	<span class="k">if</span> _, err := <span class="f">newServer</span>().<span class="f">Connect</span>(ctx, st, <span class="b">nil</span>); err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	session, err := client.<span class="f">Connect</span>(ctx, ct, <span class="b">nil</span>)
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	<span class="k">defer</span> session.<span class="f">Close</span>()
+
+	<span class="c">// Log messages are only sent once the client picks a level.</span>
+	<span class="k">if</span> err := session.<span class="f">SetLoggingLevel</span>(ctx, &amp;mcp.<span class="t">SetLoggingLevelParams</span>{Level: <span class="s">&quot;info&quot;</span>}); err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	params := &amp;mcp.<span class="t">CallToolParams</span>{Name: <span class="s">&quot;work&quot;</span>}
+	params.<span class="f">SetProgressToken</span>(<span class="s">&quot;job-1&quot;</span>) <span class="c">// ask for progress notifications</span>
+	res, err := session.<span class="f">CallTool</span>(ctx, params)
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	fmt.<span class="f">Println</span>(<span class="s">&quot;result:&quot;</span>, res.<span class="f">Content</span>[<span class="n">0</span>].(*mcp.<span class="t">TextContent</span>).<span class="t">Text</span>)
+}</code></pre></div>
+<div class="exnav"><a href="client_list_features.html">← client_list_features</a><a href="../examples.html">all examples</a><a href="transport_in_memory.html">transport_in_memory →</a></div>
+<script type="text/plain" id="rawsrc">// MCP Go SDK example - client handlers for server messages
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// A client is not only a caller: servers send it notifications (progress,
+// log messages, list changes) and requests (elicitation). Each one has a
+// handler in ClientOptions. Setting ElicitationHandler also tells the
+// server the client supports elicitation. Note the tool runs twice: once
+// to ask, once (automatically retried) with the answer.
+//
+// Run: go run .
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"log/slog"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+func newServer() *mcp.Server {
+	s := mcp.NewServer(&mcp.Implementation{Name: "busy", Version: "v1.0.0"}, nil)
+	mcp.AddTool(s, &mcp.Tool{Name: "work", Description: "does some work"},
+		func(ctx context.Context, req *mcp.CallToolRequest, in struct{}) (*mcp.CallToolResult, any, error) {
+			// Protocol 2026-07-28: ask for input by returning InputRequests. The
+			// client's multi round-trip middleware calls ElicitationHandler and
+			// retries this call with the answer in InputResponses.
+			ans, ok := req.Params.InputResponses["save"].(*mcp.ElicitResult)
+			if !ok {
+				return &mcp.CallToolResult{InputRequests: mcp.InputRequestMap{"save": &mcp.ElicitParams{
+					Message: "Save the results?",
+					RequestedSchema: map[string]any{"type": "object",
+						"properties": map[string]any{"save": map[string]any{"type": "boolean"}}},
+				}}}, nil, nil
+			}
+			slog.New(mcp.NewLoggingHandler(req.Session, nil)).Info("starting work")
+			for i := 1; i <= 2; i++ {
+				req.Session.NotifyProgress(ctx, &mcp.ProgressNotificationParams{
+					ProgressToken: req.Params.GetProgressToken(), Progress: float64(i), Total: 2})
+			}
+			text := fmt.Sprintf("done, user said %s %v", ans.Action, ans.Content)
+			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
+		})
+	return s
+}
+
+func main() {
+	ctx := context.Background()
+	client := mcp.NewClient(&mcp.Implementation{Name: "handlers", Version: "v1.0.0"}, &mcp.ClientOptions{
+		LoggingMessageHandler: func(ctx context.Context, req *mcp.LoggingMessageRequest) {
+			fmt.Printf("[log %s] %v\n", req.Params.Level, req.Params.Data)
+		},
+		ProgressNotificationHandler: func(ctx context.Context, req *mcp.ProgressNotificationClientRequest) {
+			fmt.Printf("[progress] %v/%v\n", req.Params.Progress, req.Params.Total)
+		},
+		ElicitationHandler: func(ctx context.Context, req *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
+			fmt.Printf("[elicit] %q -> answering yes\n", req.Params.Message)
+			return &mcp.ElicitResult{Action: "accept", Content: map[string]any{"save": true}}, nil
+		},
+	})
+
+	st, ct := mcp.NewInMemoryTransports()
+	if _, err := newServer().Connect(ctx, st, nil); err != nil {
+		log.Fatal(err)
+	}
+	session, err := client.Connect(ctx, ct, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer session.Close()
+
+	// Log messages are only sent once the client picks a level.
+	if err := session.SetLoggingLevel(ctx, &mcp.SetLoggingLevelParams{Level: "info"}); err != nil {
+		log.Fatal(err)
+	}
+	params := &mcp.CallToolParams{Name: "work"}
+	params.SetProgressToken("job-1") // ask for progress notifications
+	res, err := session.CallTool(ctx, params)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("result:", res.Content[0].(*mcp.TextContent).Text)
+}
+</script>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

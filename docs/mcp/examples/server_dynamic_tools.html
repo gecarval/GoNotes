@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - server dynamic tools</title>
+<link rel="stylesheet" href="../../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="../../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="server_completion.html">← server_completion</a><a href="../examples.html">all examples</a><a href="server_logging.html">server_logging →</a></div>
+<h1><span class="lib">MCP Go SDK</span> · adding and removing tools at runtime <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">Tools, prompts and resources can change while clients are connected. AddTool and RemoveTools notify every session with notifications/tools/list_changed, and clients list the tools again. Here a &quot;login&quot; tool unlocks an admin tool and then removes itself.</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>demo client ⇄ server_dynamic_tools  (stdio)</span></div><pre class="term full"><span style="opacity:.55">$ demo client ⇄ ./server_dynamic_tools  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">admin</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/list</span> → 1 tool(s)
+  <span style="font-weight:bold">login</span>(password*: string)  <span style="opacity:.55">unlock admin tools</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">login</span> {&quot;password&quot;:&quot;guess&quot;}
+  <span style="color:#cd3131">isError: true</span>
+  <span style="color:#0dbc79">text </span>wrong password
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">login</span> {&quot;password&quot;:&quot;hunter2&quot;}
+  <span style="color:#e5e510">← notifications/tools/list_changed</span>
+  <span style="color:#0dbc79">text </span>admin tools unlocked
+<span style="color:#11a8cd">tools/list</span> → 1 tool(s)
+  <span style="font-weight:bold">purge_cache</span>()  <span style="opacity:.55">admin: purge the cache</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">purge_cache</span> {}
+  <span style="color:#0dbc79">text </span>cache purged</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><a class="chip core" href="../cheatsheet.html#fn-mcp-NewServer">mcp.NewServer</a> <span class="chip type">mcp.Implementation</span> <span class="chip type">mcp.CallToolRequest</span> <span class="chip type">mcp.CallToolResult</span> <span class="chip type">mcp.Content</span> <span class="chip type">mcp.TextContent</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-AddTool">mcp.AddTool</a> <span class="chip type">mcp.Tool</span> <span class="chip type">mcp.StdioTransport</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-RemoveTools">mcp.RemoveTools</a> <a class="chip core" href="../cheatsheet.html#fn-mcp-Run">mcp.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir server_dynamic_tools &amp;&amp; cd server_dynamic_tools
+go mod init server_dynamic_tools
+# save the code below as main.go, then:
+go get github.com/modelcontextprotocol/go-sdk@v1.9.0
+go mod tidy
+go build -o admin . &amp;&amp; claude mcp add admin -- &quot;$PWD/admin&quot;
+# or try it in a browser UI:
+npx @modelcontextprotocol/inspector &quot;$PWD/admin&quot;</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47</pre><pre class="code"><code><span class="c">// MCP Go SDK example - adding and removing tools at runtime</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// Tools, prompts and resources can change while clients are connected.</span>
+<span class="c">// AddTool and RemoveTools notify every session with</span>
+<span class="c">// notifications/tools/list_changed, and clients list the tools again.</span>
+<span class="c">// Here a &quot;login&quot; tool unlocks an admin tool and then removes itself.</span>
+<span class="c">//</span>
+<span class="c">// Connect: go build -o admin . &amp;&amp; claude mcp add admin -- &quot;$PWD/admin&quot;</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+
+	<span class="s">&quot;github.com/modelcontextprotocol/go-sdk/mcp&quot;</span>
+)
+
+<span class="k">type</span> LoginInput <span class="k">struct</span> {
+	Password <span class="b">string</span> <span class="s">`json:&quot;password&quot;`</span>
+}
+
+<span class="k">var</span> errNope = errors.<span class="f">New</span>(<span class="s">&quot;wrong password&quot;</span>)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	server := mcp.<span class="f">NewServer</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;admin&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, <span class="b">nil</span>)
+
+	purge := <span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in <span class="k">struct</span>{}) (*mcp.<span class="t">CallToolResult</span>, <span class="b">any</span>, <span class="b">error</span>) {
+		<span class="k">return</span> &amp;mcp.<span class="t">CallToolResult</span>{Content: []mcp.<span class="t">Content</span>{&amp;mcp.<span class="t">TextContent</span>{Text: <span class="s">&quot;cache purged&quot;</span>}}}, <span class="b">nil</span>, <span class="b">nil</span>
+	}
+
+	mcp.<span class="f">AddTool</span>(server, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;login&quot;</span>, Description: <span class="s">&quot;unlock admin tools&quot;</span>},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in LoginInput) (*mcp.<span class="t">CallToolResult</span>, <span class="b">any</span>, <span class="b">error</span>) {
+			<span class="k">if</span> in.<span class="t">Password</span> != <span class="s">&quot;hunter2&quot;</span> {
+				<span class="k">return</span> <span class="b">nil</span>, <span class="b">nil</span>, errNope
+			}
+			mcp.<span class="f">AddTool</span>(server, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;purge_cache&quot;</span>, Description: <span class="s">&quot;admin: purge the cache&quot;</span>}, purge)
+			server.<span class="f">RemoveTools</span>(<span class="s">&quot;login&quot;</span>)
+			<span class="k">return</span> &amp;mcp.<span class="t">CallToolResult</span>{Content: []mcp.<span class="t">Content</span>{&amp;mcp.<span class="t">TextContent</span>{Text: <span class="s">&quot;admin tools unlocked&quot;</span>}}}, <span class="b">nil</span>, <span class="b">nil</span>
+		})
+
+	<span class="k">if</span> err := server.<span class="f">Run</span>(context.<span class="f">Background</span>(), &amp;mcp.<span class="t">StdioTransport</span>{}); err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="server_completion.html">← server_completion</a><a href="../examples.html">all examples</a><a href="server_logging.html">server_logging →</a></div>
+<script type="text/plain" id="rawsrc">// MCP Go SDK example - adding and removing tools at runtime
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// Tools, prompts and resources can change while clients are connected.
+// AddTool and RemoveTools notify every session with
+// notifications/tools/list_changed, and clients list the tools again.
+// Here a "login" tool unlocks an admin tool and then removes itself.
+//
+// Connect: go build -o admin . && claude mcp add admin -- "$PWD/admin"
+package main
+
+import (
+	"context"
+	"errors"
+	"log"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type LoginInput struct {
+	Password string `json:"password"`
+}
+
+var errNope = errors.New("wrong password")
+
+func main() {
+	server := mcp.NewServer(&mcp.Implementation{Name: "admin", Version: "v1.0.0"}, nil)
+
+	purge := func(ctx context.Context, req *mcp.CallToolRequest, in struct{}) (*mcp.CallToolResult, any, error) {
+		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: "cache purged"}}}, nil, nil
+	}
+
+	mcp.AddTool(server, &mcp.Tool{Name: "login", Description: "unlock admin tools"},
+		func(ctx context.Context, req *mcp.CallToolRequest, in LoginInput) (*mcp.CallToolResult, any, error) {
+			if in.Password != "hunter2" {
+				return nil, nil, errNope
+			}
+			mcp.AddTool(server, &mcp.Tool{Name: "purge_cache", Description: "admin: purge the cache"}, purge)
+			server.RemoveTools("login")
+			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: "admin tools unlocked"}}}, nil, nil
+		})
+
+	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
+		log.Fatal(err)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

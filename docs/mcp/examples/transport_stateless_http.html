@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - transport stateless http</title>
+<link rel="stylesheet" href="../../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="../../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example textures">
+<div class="exnav"><a href="transport_logging.html">← transport_logging</a><a href="../examples.html">all examples</a><a href="transport_streamable_http.html">transport_streamable_http →</a></div>
+<h1><span class="lib">MCP Go SDK</span> · stateless HTTP with plain JSON responses <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">Stateless: true means no Mcp-Session-Id, so any replica behind a load balancer can answer any request (but the server cannot call back the client: no elicitation, sampling or roots). JSONResponse: true answers with application/json instead of an SSE stream. Here we POST raw JSON-RPC with net/http to show there is no magic.</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .</span></div><pre class="term full"><span style="opacity:.55">$ go run .</span>
+POST http://127.0.0.1:PORT
+&gt; {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;version&quot;,&quot;arguments&quot;:{}}}
+status: 200 OK | content-type: application/json
+session header: &quot;&quot;
+&lt; {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{&quot;content&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;text&quot;:&quot;v1.0.0&quot;}]}}</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><a class="chip textures" href="../cheatsheet.html#fn-mcp-NewServer">mcp.NewServer</a> <span class="chip type">mcp.Implementation</span> <a class="chip textures" href="../cheatsheet.html#fn-mcp-AddTool">mcp.AddTool</a> <span class="chip type">mcp.Tool</span> <span class="chip type">mcp.CallToolRequest</span> <span class="chip type">mcp.CallToolResult</span> <span class="chip type">mcp.Content</span> <span class="chip type">mcp.TextContent</span> <a class="chip textures" href="../cheatsheet.html#fn-mcp-NewStreamableHTTPHandler">mcp.NewStreamableHTTPHandler</a> <span class="chip type">mcp.Server</span> <span class="chip type">mcp.StreamableHTTPOptions</span> <a class="chip textures" href="../cheatsheet.html#fn-mcp-Close">mcp.Close</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir transport_stateless_http &amp;&amp; cd transport_stateless_http
+go mod init transport_stateless_http
+# save the code below as main.go, then:
+go get github.com/modelcontextprotocol/go-sdk@v1.9.0
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59</pre><pre class="code"><code><span class="c">// MCP Go SDK example - stateless HTTP with plain JSON responses</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// Stateless: true means no Mcp-Session-Id, so any replica behind a load</span>
+<span class="c">// balancer can answer any request (but the server cannot call back the</span>
+<span class="c">// client: no elicitation, sampling or roots). JSONResponse: true answers</span>
+<span class="c">// with application/json instead of an SSE stream. Here we POST raw</span>
+<span class="c">// JSON-RPC with net/http to show there is no magic.</span>
+<span class="c">//</span>
+<span class="c">// Run: go run .</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;io&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+	<span class="s">&quot;net/http&quot;</span>
+	<span class="s">&quot;net/http/httptest&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+
+	<span class="s">&quot;github.com/modelcontextprotocol/go-sdk/mcp&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	server := mcp.<span class="f">NewServer</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;time&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, <span class="b">nil</span>)
+	mcp.<span class="f">AddTool</span>(server, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;version&quot;</span>, Description: <span class="s">&quot;server version&quot;</span>},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in <span class="k">struct</span>{}) (*mcp.<span class="t">CallToolResult</span>, <span class="b">any</span>, <span class="b">error</span>) {
+			<span class="k">return</span> &amp;mcp.<span class="t">CallToolResult</span>{Content: []mcp.<span class="t">Content</span>{&amp;mcp.<span class="t">TextContent</span>{Text: <span class="s">&quot;v1.0.0&quot;</span>}}}, <span class="b">nil</span>, <span class="b">nil</span>
+		})
+
+	handler := mcp.<span class="f">NewStreamableHTTPHandler</span>(<span class="k">func</span>(*http.<span class="t">Request</span>) *mcp.<span class="t">Server</span> { <span class="k">return</span> server },
+		&amp;mcp.<span class="t">StreamableHTTPOptions</span>{Stateless: <span class="b">true</span>, JSONResponse: <span class="b">true</span>})
+	ts := httptest.<span class="f">NewServer</span>(handler)
+	<span class="k">defer</span> ts.<span class="f">Close</span>()
+
+	body := <span class="s">`{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;version&quot;,&quot;arguments&quot;:{}}}`</span>
+	req, err := http.<span class="f">NewRequestWithContext</span>(context.<span class="f">Background</span>(), http.<span class="t">MethodPost</span>, ts.<span class="t">URL</span>, strings.<span class="f">NewReader</span>(body))
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	req.<span class="t">Header</span>.<span class="f">Set</span>(<span class="s">&quot;Content-Type&quot;</span>, <span class="s">&quot;application/json&quot;</span>)
+	req.<span class="t">Header</span>.<span class="f">Set</span>(<span class="s">&quot;Accept&quot;</span>, <span class="s">&quot;application/json, text/event-stream&quot;</span>)
+	resp, err := http.<span class="t">DefaultClient</span>.<span class="f">Do</span>(req)
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	<span class="k">defer</span> resp.<span class="t">Body</span>.<span class="f">Close</span>()
+	out, err := io.<span class="f">ReadAll</span>(resp.<span class="t">Body</span>)
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	fmt.<span class="f">Println</span>(<span class="s">&quot;POST&quot;</span>, ts.<span class="t">URL</span>)
+	fmt.<span class="f">Println</span>(<span class="s">&quot;&gt;&quot;</span>, body)
+	fmt.<span class="f">Println</span>(<span class="s">&quot;status:&quot;</span>, resp.<span class="t">Status</span>, <span class="s">&quot;| content-type:&quot;</span>, resp.<span class="t">Header</span>.<span class="f">Get</span>(<span class="s">&quot;Content-Type&quot;</span>))
+	fmt.<span class="f">Println</span>(<span class="s">&quot;session header:&quot;</span>, fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%q&quot;</span>, resp.<span class="t">Header</span>.<span class="f">Get</span>(<span class="s">&quot;Mcp-Session-Id&quot;</span>)))
+	fmt.<span class="f">Println</span>(<span class="s">&quot;&lt;&quot;</span>, strings.<span class="f">TrimSpace</span>(<span class="b">string</span>(out)))
+}</code></pre></div>
+<div class="exnav"><a href="transport_logging.html">← transport_logging</a><a href="../examples.html">all examples</a><a href="transport_streamable_http.html">transport_streamable_http →</a></div>
+<script type="text/plain" id="rawsrc">// MCP Go SDK example - stateless HTTP with plain JSON responses
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// Stateless: true means no Mcp-Session-Id, so any replica behind a load
+// balancer can answer any request (but the server cannot call back the
+// client: no elicitation, sampling or roots). JSONResponse: true answers
+// with application/json instead of an SSE stream. Here we POST raw
+// JSON-RPC with net/http to show there is no magic.
+//
+// Run: go run .
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+func main() {
+	server := mcp.NewServer(&mcp.Implementation{Name: "time", Version: "v1.0.0"}, nil)
+	mcp.AddTool(server, &mcp.Tool{Name: "version", Description: "server version"},
+		func(ctx context.Context, req *mcp.CallToolRequest, in struct{}) (*mcp.CallToolResult, any, error) {
+			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: "v1.0.0"}}}, nil, nil
+		})
+
+	handler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server },
+		&mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
+	ts := httptest.NewServer(handler)
+	defer ts.Close()
+
+	body := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"version","arguments":{}}}`
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, ts.URL, strings.NewReader(body))
+	if err != nil {
+		log.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer resp.Body.Close()
+	out, err := io.ReadAll(resp.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("POST", ts.URL)
+	fmt.Println(">", body)
+	fmt.Println("status:", resp.Status, "| content-type:", resp.Header.Get("Content-Type"))
+	fmt.Println("session header:", fmt.Sprintf("%q", resp.Header.Get("Mcp-Session-Id")))
+	fmt.Println("<", strings.TrimSpace(string(out)))
+}
+</script>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>
