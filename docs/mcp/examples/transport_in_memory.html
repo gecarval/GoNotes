@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - transport in memory</title>
+<link rel="stylesheet" href="../../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="../../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example textures">
+<div class="exnav"><a href="client_handlers.html">← client_handlers</a><a href="../examples.html">all examples</a><a href="transport_logging.html">transport_logging →</a></div>
+<h1><span class="lib">MCP Go SDK</span> · server and client in one process <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">NewInMemoryTransports returns two connected ends of a pipe. Connect the server to one and the client to the other: no subprocess, no network. This is the easiest way to test a server (use it in your _test.go files).</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .</span></div><pre class="term full"><span style="opacity:.55">$ go run .</span>
+connected to adder v1.0.0 (protocol 2026-07-28)
+structured: map[sum:42]
+text:       {&quot;sum&quot;:42}
+server session ended: &lt;nil&gt;</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><a class="chip textures" href="../cheatsheet.html#fn-mcp-NewServer">mcp.NewServer</a> <span class="chip type">mcp.Implementation</span> <a class="chip textures" href="../cheatsheet.html#fn-mcp-AddTool">mcp.AddTool</a> <span class="chip type">mcp.Tool</span> <span class="chip type">mcp.CallToolRequest</span> <span class="chip type">mcp.CallToolResult</span> <a class="chip textures" href="../cheatsheet.html#fn-mcp-NewInMemoryTransports">mcp.NewInMemoryTransports</a> <a class="chip textures" href="../cheatsheet.html#fn-mcp-NewClient">mcp.NewClient</a> <span class="chip type">mcp.CallToolParams</span> <span class="chip type">mcp.TextContent</span> <a class="chip textures" href="../cheatsheet.html#fn-mcp-Connect">mcp.Connect</a> <a class="chip textures" href="../cheatsheet.html#fn-mcp-Close">mcp.Close</a> <a class="chip textures" href="../cheatsheet.html#fn-mcp-InitializeResult">mcp.InitializeResult</a> <a class="chip textures" href="../cheatsheet.html#fn-mcp-CallTool">mcp.CallTool</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir transport_in_memory &amp;&amp; cd transport_in_memory
+go mod init transport_in_memory
+# save the code below as main.go, then:
+go get github.com/modelcontextprotocol/go-sdk@v1.9.0
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63</pre><pre class="code"><code><span class="c">// MCP Go SDK example - server and client in one process</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// NewInMemoryTransports returns two connected ends of a pipe. Connect the</span>
+<span class="c">// server to one and the client to the other: no subprocess, no network.</span>
+<span class="c">// This is the easiest way to test a server (use it in your _test.go files).</span>
+<span class="c">//</span>
+<span class="c">// Run: go run .</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+
+	<span class="s">&quot;github.com/modelcontextprotocol/go-sdk/mcp&quot;</span>
+)
+
+<span class="k">type</span> AddInput <span class="k">struct</span> {
+	A <span class="b">int</span> <span class="s">`json:&quot;a&quot;`</span>
+	B <span class="b">int</span> <span class="s">`json:&quot;b&quot;`</span>
+}
+
+<span class="k">type</span> AddOutput <span class="k">struct</span> {
+	Sum <span class="b">int</span> <span class="s">`json:&quot;sum&quot;`</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	ctx := context.<span class="f">Background</span>()
+
+	server := mcp.<span class="f">NewServer</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;adder&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, <span class="b">nil</span>)
+	mcp.<span class="f">AddTool</span>(server, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;add&quot;</span>, Description: <span class="s">&quot;add two numbers&quot;</span>},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in AddInput) (*mcp.<span class="t">CallToolResult</span>, AddOutput, <span class="b">error</span>) {
+			<span class="k">return</span> <span class="b">nil</span>, AddOutput{Sum: in.<span class="t">A</span> + in.<span class="t">B</span>}, <span class="b">nil</span>
+		})
+
+	serverT, clientT := mcp.<span class="f">NewInMemoryTransports</span>()
+	serverSession, err := server.<span class="f">Connect</span>(ctx, serverT, <span class="b">nil</span>)
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+
+	client := mcp.<span class="f">NewClient</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;tester&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, <span class="b">nil</span>)
+	session, err := client.<span class="f">Connect</span>(ctx, clientT, <span class="b">nil</span>)
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	<span class="k">defer</span> session.<span class="f">Close</span>()
+
+	info := session.<span class="f">InitializeResult</span>()
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;connected to %s %s (protocol %s)\n&quot;</span>, info.<span class="t">ServerInfo</span>.<span class="t">Name</span>, info.<span class="t">ServerInfo</span>.<span class="t">Version</span>, info.<span class="t">ProtocolVersion</span>)
+
+	res, err := session.<span class="f">CallTool</span>(ctx, &amp;mcp.<span class="t">CallToolParams</span>{Name: <span class="s">&quot;add&quot;</span>, Arguments: <span class="k">map</span>[<span class="b">string</span>]<span class="b">any</span>{<span class="s">&quot;a&quot;</span>: <span class="n">2</span>, <span class="s">&quot;b&quot;</span>: <span class="n">40</span>}})
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	fmt.<span class="f">Println</span>(<span class="s">&quot;structured:&quot;</span>, res.<span class="t">StructuredContent</span>)
+	fmt.<span class="f">Println</span>(<span class="s">&quot;text:      &quot;</span>, res.<span class="f">Content</span>[<span class="n">0</span>].(*mcp.<span class="t">TextContent</span>).<span class="t">Text</span>)
+
+	session.<span class="f">Close</span>()
+	fmt.<span class="f">Println</span>(<span class="s">&quot;server session ended:&quot;</span>, serverSession.<span class="f">Wait</span>())
+}</code></pre></div>
+<div class="exnav"><a href="client_handlers.html">← client_handlers</a><a href="../examples.html">all examples</a><a href="transport_logging.html">transport_logging →</a></div>
+<script type="text/plain" id="rawsrc">// MCP Go SDK example - server and client in one process
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// NewInMemoryTransports returns two connected ends of a pipe. Connect the
+// server to one and the client to the other: no subprocess, no network.
+// This is the easiest way to test a server (use it in your _test.go files).
+//
+// Run: go run .
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type AddInput struct {
+	A int `json:"a"`
+	B int `json:"b"`
+}
+
+type AddOutput struct {
+	Sum int `json:"sum"`
+}
+
+func main() {
+	ctx := context.Background()
+
+	server := mcp.NewServer(&mcp.Implementation{Name: "adder", Version: "v1.0.0"}, nil)
+	mcp.AddTool(server, &mcp.Tool{Name: "add", Description: "add two numbers"},
+		func(ctx context.Context, req *mcp.CallToolRequest, in AddInput) (*mcp.CallToolResult, AddOutput, error) {
+			return nil, AddOutput{Sum: in.A + in.B}, nil
+		})
+
+	serverT, clientT := mcp.NewInMemoryTransports()
+	serverSession, err := server.Connect(ctx, serverT, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	client := mcp.NewClient(&mcp.Implementation{Name: "tester", Version: "v1.0.0"}, nil)
+	session, err := client.Connect(ctx, clientT, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer session.Close()
+
+	info := session.InitializeResult()
+	fmt.Printf("connected to %s %s (protocol %s)\n", info.ServerInfo.Name, info.ServerInfo.Version, info.ProtocolVersion)
+
+	res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "add", Arguments: map[string]any{"a": 2, "b": 40}})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("structured:", res.StructuredContent)
+	fmt.Println("text:      ", res.Content[0].(*mcp.TextContent).Text)
+
+	session.Close()
+	fmt.Println("server session ended:", serverSession.Wait())
+}
+</script>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - client list features</title>
+<link rel="stylesheet" href="../../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="../../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example shapes">
+<div class="exnav"><a href="client_command.html">← client_command</a><a href="../examples.html">all examples</a><a href="client_handlers.html">client_handlers →</a></div>
+<h1><span class="lib">MCP Go SDK</span> · list everything a server offers <span class="difficulty">⭐⭐☆☆</span></h1>
+<p class="exdesc">ClientSession.Tools, Resources, ResourceTemplates and Prompts are Go iterators (iter.Seq2) that follow the pagination cursors for you. The List* methods return one page at a time if you need the cursor yourself.</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>go run .</span></div><pre class="term full"><span style="opacity:.55">$ go run .</span>
+capabilities: tools=true resources=true prompts=true
+tool      alpha - tool alpha
+tool      beta - tool beta
+tool      gamma - tool gamma
+resource  file:///notes.txt
+template  db://{table}/{id}
+prompt    summarize args: 1
+first page: 2 tools, next cursor set: true</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">mcp.Server</span> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-NewServer">mcp.NewServer</a> <span class="chip type">mcp.Implementation</span> <span class="chip type">mcp.ServerOptions</span> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-AddTool">mcp.AddTool</a> <span class="chip type">mcp.Tool</span> <span class="chip type">mcp.CallToolRequest</span> <span class="chip type">mcp.CallToolResult</span> <span class="chip type">mcp.ReadResourceRequest</span> <span class="chip type">mcp.ReadResourceResult</span> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-ResourceNotFoundError">mcp.ResourceNotFoundError</a> <span class="chip type">mcp.Resource</span> <span class="chip type">mcp.ResourceTemplate</span> <span class="chip type">mcp.Prompt</span> <span class="chip type">mcp.PromptArgument</span> <span class="chip type">mcp.GetPromptRequest</span> <span class="chip type">mcp.GetPromptResult</span> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-NewInMemoryTransports">mcp.NewInMemoryTransports</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-NewClient">mcp.NewClient</a> <span class="chip type">mcp.ListToolsParams</span> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-AddResource">mcp.AddResource</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-AddResourceTemplate">mcp.AddResourceTemplate</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-AddPrompt">mcp.AddPrompt</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-Connect">mcp.Connect</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-Close">mcp.Close</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-InitializeResult">mcp.InitializeResult</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-Tools">mcp.Tools</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-Resources">mcp.Resources</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-ResourceTemplates">mcp.ResourceTemplates</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-Prompts">mcp.Prompts</a> <a class="chip shapes" href="../cheatsheet.html#fn-mcp-ListTools">mcp.ListTools</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir client_list_features &amp;&amp; cd client_list_features
+go mod init client_list_features
+# save the code below as main.go, then:
+go get github.com/modelcontextprotocol/go-sdk@v1.9.0
+go mod tidy
+go run .</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85</pre><pre class="code"><code><span class="c">// MCP Go SDK example - list everything a server offers</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★☆☆] 2/4</span>
+<span class="c">//</span>
+<span class="c">// ClientSession.Tools, Resources, ResourceTemplates and Prompts are Go</span>
+<span class="c">// iterators (iter.Seq2) that follow the pagination cursors for you. The</span>
+<span class="c">// List* methods return one page at a time if you need the cursor yourself.</span>
+<span class="c">//</span>
+<span class="c">// Run: go run .</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+
+	<span class="s">&quot;github.com/modelcontextprotocol/go-sdk/mcp&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">demoServer</span>() *mcp.<span class="t">Server</span> {
+	s := mcp.<span class="f">NewServer</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;demo&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, &amp;mcp.<span class="t">ServerOptions</span>{PageSize: <span class="n">2</span>})
+	<span class="k">for</span> _, name := <span class="k">range</span> []<span class="b">string</span>{<span class="s">&quot;alpha&quot;</span>, <span class="s">&quot;beta&quot;</span>, <span class="s">&quot;gamma&quot;</span>} {
+		mcp.<span class="f">AddTool</span>(s, &amp;mcp.<span class="t">Tool</span>{Name: name, Description: <span class="s">&quot;tool &quot;</span> + name},
+			<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in <span class="k">struct</span>{}) (*mcp.<span class="t">CallToolResult</span>, <span class="b">any</span>, <span class="b">error</span>) {
+				<span class="k">return</span> <span class="b">nil</span>, <span class="b">nil</span>, <span class="b">nil</span>
+			})
+	}
+	read := <span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">ReadResourceRequest</span>) (*mcp.<span class="t">ReadResourceResult</span>, <span class="b">error</span>) {
+		<span class="k">return</span> <span class="b">nil</span>, mcp.<span class="f">ResourceNotFoundError</span>(req.<span class="t">Params</span>.<span class="t">URI</span>)
+	}
+	s.<span class="f">AddResource</span>(&amp;mcp.<span class="t">Resource</span>{URI: <span class="s">&quot;file:///notes.txt&quot;</span>, Name: <span class="s">&quot;notes&quot;</span>}, read)
+	s.<span class="f">AddResourceTemplate</span>(&amp;mcp.<span class="t">ResourceTemplate</span>{URITemplate: <span class="s">&quot;db://{table}/{id}&quot;</span>, Name: <span class="s">&quot;row&quot;</span>}, read)
+	s.<span class="f">AddPrompt</span>(&amp;mcp.<span class="t">Prompt</span>{Name: <span class="s">&quot;summarize&quot;</span>, Arguments: []*mcp.<span class="t">PromptArgument</span>{{Name: <span class="s">&quot;topic&quot;</span>}}},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">GetPromptRequest</span>) (*mcp.<span class="t">GetPromptResult</span>, <span class="b">error</span>) { <span class="k">return</span> <span class="b">nil</span>, <span class="b">nil</span> })
+	<span class="k">return</span> s
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	ctx := context.<span class="f">Background</span>()
+	st, ct := mcp.<span class="f">NewInMemoryTransports</span>()
+	<span class="k">if</span> _, err := <span class="f">demoServer</span>().<span class="f">Connect</span>(ctx, st, <span class="b">nil</span>); err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	session, err := mcp.<span class="f">NewClient</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;lister&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, <span class="b">nil</span>).<span class="f">Connect</span>(ctx, ct, <span class="b">nil</span>)
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	<span class="k">defer</span> session.<span class="f">Close</span>()
+
+	caps := session.<span class="f">InitializeResult</span>().<span class="t">Capabilities</span>
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;capabilities: tools=%v resources=%v prompts=%v\n&quot;</span>, caps.<span class="t">Tools</span> != <span class="b">nil</span>, caps.<span class="t">Resources</span> != <span class="b">nil</span>, caps.<span class="t">Prompts</span> != <span class="b">nil</span>)
+
+	<span class="c">// PageSize is 2, so this loop makes two tools/list requests behind the scenes.</span>
+	<span class="k">for</span> tool, err := <span class="k">range</span> session.<span class="f">Tools</span>(ctx, <span class="b">nil</span>) {
+		<span class="k">if</span> err != <span class="b">nil</span> {
+			log.<span class="f">Fatal</span>(err)
+		}
+		fmt.<span class="f">Println</span>(<span class="s">&quot;tool     &quot;</span>, tool.<span class="t">Name</span>, <span class="s">&quot;-&quot;</span>, tool.<span class="t">Description</span>)
+	}
+	<span class="k">for</span> r, err := <span class="k">range</span> session.<span class="f">Resources</span>(ctx, <span class="b">nil</span>) {
+		<span class="k">if</span> err != <span class="b">nil</span> {
+			log.<span class="f">Fatal</span>(err)
+		}
+		fmt.<span class="f">Println</span>(<span class="s">&quot;resource &quot;</span>, r.<span class="t">URI</span>)
+	}
+	<span class="k">for</span> t, err := <span class="k">range</span> session.<span class="f">ResourceTemplates</span>(ctx, <span class="b">nil</span>) {
+		<span class="k">if</span> err != <span class="b">nil</span> {
+			log.<span class="f">Fatal</span>(err)
+		}
+		fmt.<span class="f">Println</span>(<span class="s">&quot;template &quot;</span>, t.<span class="t">URITemplate</span>)
+	}
+	<span class="k">for</span> p, err := <span class="k">range</span> session.<span class="f">Prompts</span>(ctx, <span class="b">nil</span>) {
+		<span class="k">if</span> err != <span class="b">nil</span> {
+			log.<span class="f">Fatal</span>(err)
+		}
+		fmt.<span class="f">Println</span>(<span class="s">&quot;prompt   &quot;</span>, p.<span class="t">Name</span>, <span class="s">&quot;args:&quot;</span>, <span class="b">len</span>(p.<span class="t">Arguments</span>))
+	}
+
+	<span class="c">// One page by hand: NextCursor is &quot;&quot; on the last page.</span>
+	page, err := session.<span class="f">ListTools</span>(ctx, &amp;mcp.<span class="t">ListToolsParams</span>{})
+	<span class="k">if</span> err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;first page: %d tools, next cursor set: %v\n&quot;</span>, <span class="b">len</span>(page.<span class="t">Tools</span>), page.<span class="t">NextCursor</span> != <span class="s">&quot;&quot;</span>)
+}</code></pre></div>
+<div class="exnav"><a href="client_command.html">← client_command</a><a href="../examples.html">all examples</a><a href="client_handlers.html">client_handlers →</a></div>
+<script type="text/plain" id="rawsrc">// MCP Go SDK example - list everything a server offers
+//
+// Example complexity rating: [★★☆☆] 2/4
+//
+// ClientSession.Tools, Resources, ResourceTemplates and Prompts are Go
+// iterators (iter.Seq2) that follow the pagination cursors for you. The
+// List* methods return one page at a time if you need the cursor yourself.
+//
+// Run: go run .
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+func demoServer() *mcp.Server {
+	s := mcp.NewServer(&mcp.Implementation{Name: "demo", Version: "v1.0.0"}, &mcp.ServerOptions{PageSize: 2})
+	for _, name := range []string{"alpha", "beta", "gamma"} {
+		mcp.AddTool(s, &mcp.Tool{Name: name, Description: "tool " + name},
+			func(ctx context.Context, req *mcp.CallToolRequest, in struct{}) (*mcp.CallToolResult, any, error) {
+				return nil, nil, nil
+			})
+	}
+	read := func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+		return nil, mcp.ResourceNotFoundError(req.Params.URI)
+	}
+	s.AddResource(&mcp.Resource{URI: "file:///notes.txt", Name: "notes"}, read)
+	s.AddResourceTemplate(&mcp.ResourceTemplate{URITemplate: "db://{table}/{id}", Name: "row"}, read)
+	s.AddPrompt(&mcp.Prompt{Name: "summarize", Arguments: []*mcp.PromptArgument{{Name: "topic"}}},
+		func(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) { return nil, nil })
+	return s
+}
+
+func main() {
+	ctx := context.Background()
+	st, ct := mcp.NewInMemoryTransports()
+	if _, err := demoServer().Connect(ctx, st, nil); err != nil {
+		log.Fatal(err)
+	}
+	session, err := mcp.NewClient(&mcp.Implementation{Name: "lister", Version: "v1.0.0"}, nil).Connect(ctx, ct, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer session.Close()
+
+	caps := session.InitializeResult().Capabilities
+	fmt.Printf("capabilities: tools=%v resources=%v prompts=%v\n", caps.Tools != nil, caps.Resources != nil, caps.Prompts != nil)
+
+	// PageSize is 2, so this loop makes two tools/list requests behind the scenes.
+	for tool, err := range session.Tools(ctx, nil) {
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("tool     ", tool.Name, "-", tool.Description)
+	}
+	for r, err := range session.Resources(ctx, nil) {
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("resource ", r.URI)
+	}
+	for t, err := range session.ResourceTemplates(ctx, nil) {
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("template ", t.URITemplate)
+	}
+	for p, err := range session.Prompts(ctx, nil) {
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("prompt   ", p.Name, "args:", len(p.Arguments))
+	}
+
+	// One page by hand: NextCursor is "" on the last page.
+	page, err := session.ListTools(ctx, &mcp.ListToolsParams{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("first page: %d tools, next cursor set: %v\n", len(page.Tools), page.NextCursor != "")
+}
+</script>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

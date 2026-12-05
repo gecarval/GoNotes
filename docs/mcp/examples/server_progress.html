@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - server progress</title>
+<link rel="stylesheet" href="../../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="../../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="server_middleware.html">← server_middleware</a><a href="../examples.html">all examples</a><a href="server_resource_templates.html">server_resource_templates →</a></div>
+<h1><span class="lib">MCP Go SDK</span> · progress notifications <span class="difficulty">⭐⭐⭐☆</span></h1>
+<p class="exdesc">For slow tools, the client can send a progress token with the call. The server answers with notifications/progress messages carrying that token, so the client can show a progress bar. No token means nobody is listening.</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>demo client ⇄ server_progress  (stdio)</span></div><pre class="term full"><span style="opacity:.55">$ demo client ⇄ ./server_progress  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">indexer</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">index</span> {&quot;files&quot;:4}<span style="opacity:.55">  (progressToken tok-1)</span>
+  <span style="color:#e5e510">← progress</span> 1/4 indexed file 1
+  <span style="color:#e5e510">← progress</span> 2/4 indexed file 2
+  <span style="color:#e5e510">← progress</span> 3/4 indexed file 3
+  <span style="color:#e5e510">← progress</span> 4/4 indexed file 4
+  <span style="color:#0dbc79">text </span>indexed 4 files
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">index</span> {&quot;files&quot;:2}
+  <span style="color:#0dbc79">text </span>indexed 2 files</pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><span class="chip type">mcp.CallToolRequest</span> <span class="chip type">mcp.CallToolResult</span> <span class="chip type">mcp.ProgressNotificationParams</span> <span class="chip type">mcp.Content</span> <span class="chip type">mcp.TextContent</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-NewServer">mcp.NewServer</a> <span class="chip type">mcp.Implementation</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-AddTool">mcp.AddTool</a> <span class="chip type">mcp.Tool</span> <span class="chip type">mcp.StdioTransport</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-After">mcp.After</a> <a class="chip core" href="../cheatsheet.html#fn-mcp-NotifyProgress">mcp.NotifyProgress</a> <a class="chip core" href="../cheatsheet.html#fn-mcp-Run">mcp.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir server_progress &amp;&amp; cd server_progress
+go mod init server_progress
+# save the code below as main.go, then:
+go get github.com/modelcontextprotocol/go-sdk@v1.9.0
+go mod tidy
+go build -o indexer . &amp;&amp; claude mcp add indexer -- &quot;$PWD/indexer&quot;
+# or try it in a browser UI:
+npx @modelcontextprotocol/inspector &quot;$PWD/indexer&quot;</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55</pre><pre class="code"><code><span class="c">// MCP Go SDK example - progress notifications</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★☆] 3/4</span>
+<span class="c">//</span>
+<span class="c">// For slow tools, the client can send a progress token with the call. The</span>
+<span class="c">// server answers with notifications/progress messages carrying that token,</span>
+<span class="c">// so the client can show a progress bar. No token means nobody is listening.</span>
+<span class="c">//</span>
+<span class="c">// Connect: go build -o indexer . &amp;&amp; claude mcp add indexer -- &quot;$PWD/indexer&quot;</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+
+	<span class="s">&quot;github.com/modelcontextprotocol/go-sdk/mcp&quot;</span>
+)
+
+<span class="k">type</span> IndexInput <span class="k">struct</span> {
+	Files <span class="b">int</span> <span class="s">`json:&quot;files&quot; jsonschema:&quot;how many files to index&quot;`</span>
+}
+
+<span class="k">func</span> <span class="f">index</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in IndexInput) (*mcp.<span class="t">CallToolResult</span>, <span class="b">any</span>, <span class="b">error</span>) {
+	token := req.<span class="t">Params</span>.<span class="f">GetProgressToken</span>()
+	<span class="k">for</span> i := <span class="n">1</span>; i &lt;= in.<span class="t">Files</span>; i++ {
+		<span class="k">select</span> {
+		<span class="k">case</span> &lt;-ctx.<span class="f">Done</span>(): <span class="c">// the client cancelled the call</span>
+			<span class="k">return</span> <span class="b">nil</span>, <span class="b">nil</span>, ctx.<span class="f">Err</span>()
+		<span class="k">case</span> &lt;-time.<span class="f">After</span>(<span class="n">20</span> * time.<span class="t">Millisecond</span>): <span class="c">// pretend to work</span>
+		}
+		<span class="k">if</span> token != <span class="b">nil</span> {
+			err := req.<span class="t">Session</span>.<span class="f">NotifyProgress</span>(ctx, &amp;mcp.<span class="t">ProgressNotificationParams</span>{
+				ProgressToken: token,
+				Progress:      <span class="b">float64</span>(i),
+				Total:         <span class="b">float64</span>(in.<span class="t">Files</span>),
+				Message:       fmt.<span class="f">Sprintf</span>(<span class="s">&quot;indexed file %d&quot;</span>, i),
+			})
+			<span class="k">if</span> err != <span class="b">nil</span> {
+				<span class="k">return</span> <span class="b">nil</span>, <span class="b">nil</span>, err
+			}
+		}
+	}
+	text := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;indexed %d files&quot;</span>, in.<span class="t">Files</span>)
+	<span class="k">return</span> &amp;mcp.<span class="t">CallToolResult</span>{Content: []mcp.<span class="t">Content</span>{&amp;mcp.<span class="t">TextContent</span>{Text: text}}}, <span class="b">nil</span>, <span class="b">nil</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	server := mcp.<span class="f">NewServer</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;indexer&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, <span class="b">nil</span>)
+	mcp.<span class="f">AddTool</span>(server, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;index&quot;</span>, Description: <span class="s">&quot;index some files (slow)&quot;</span>}, index)
+	<span class="k">if</span> err := server.<span class="f">Run</span>(context.<span class="f">Background</span>(), &amp;mcp.<span class="t">StdioTransport</span>{}); err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="server_middleware.html">← server_middleware</a><a href="../examples.html">all examples</a><a href="server_resource_templates.html">server_resource_templates →</a></div>
+<script type="text/plain" id="rawsrc">// MCP Go SDK example - progress notifications
+//
+// Example complexity rating: [★★★☆] 3/4
+//
+// For slow tools, the client can send a progress token with the call. The
+// server answers with notifications/progress messages carrying that token,
+// so the client can show a progress bar. No token means nobody is listening.
+//
+// Connect: go build -o indexer . && claude mcp add indexer -- "$PWD/indexer"
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type IndexInput struct {
+	Files int `json:"files" jsonschema:"how many files to index"`
+}
+
+func index(ctx context.Context, req *mcp.CallToolRequest, in IndexInput) (*mcp.CallToolResult, any, error) {
+	token := req.Params.GetProgressToken()
+	for i := 1; i <= in.Files; i++ {
+		select {
+		case <-ctx.Done(): // the client cancelled the call
+			return nil, nil, ctx.Err()
+		case <-time.After(20 * time.Millisecond): // pretend to work
+		}
+		if token != nil {
+			err := req.Session.NotifyProgress(ctx, &mcp.ProgressNotificationParams{
+				ProgressToken: token,
+				Progress:      float64(i),
+				Total:         float64(in.Files),
+				Message:       fmt.Sprintf("indexed file %d", i),
+			})
+			if err != nil {
+				return nil, nil, err
+			}
+		}
+	}
+	text := fmt.Sprintf("indexed %d files", in.Files)
+	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
+}
+
+func main() {
+	server := mcp.NewServer(&mcp.Implementation{Name: "indexer", Version: "v1.0.0"}, nil)
+	mcp.AddTool(server, &mcp.Tool{Name: "index", Description: "index some files (slow)"}, index)
+	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
+		log.Fatal(err)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

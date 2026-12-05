@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - server subscriptions</title>
+<link rel="stylesheet" href="../../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="../index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="../index.html">about</a><a id="active" href="../examples.html">examples</a><a href="../cheatsheet.html">cheatsheet</a><a href="../../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content example core">
+<div class="exnav"><a href="server_sampling.html">← server_sampling</a><a href="../examples.html">all examples</a><a href="client_command.html">client_command →</a></div>
+<h1><span class="lib">MCP Go SDK</span> · resource subscriptions <span class="difficulty">⭐⭐⭐⭐</span></h1>
+<p class="exdesc">A client can subscribe to a resource URI. When the data changes, the server calls ResourceUpdated and every subscribed session gets notifications/resources/updated (only a ping: the client must read the resource again). Setting SubscribeHandler enables the capability.</p>
+<div class="screen"><div class="screenbar"><i></i><i></i><i></i><span>demo client ⇄ server_subscriptions  (stdio)</span></div><pre class="term full"><span style="opacity:.55">$ demo client ⇄ ./server_subscriptions  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">counter</span> v1.0.0  [tools resources(subscribe) logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">resources/read</span> counter://value
+  <span style="color:#0dbc79">text/plain</span> 0
+<span style="color:#11a8cd">resources/subscribe</span> counter://value
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">increment</span> {}
+  <span style="color:#e5e510">← notifications/resources/updated</span> counter://value
+  <span style="color:#0dbc79">text </span>ok
+<span style="color:#11a8cd">resources/read</span> counter://value
+  <span style="color:#0dbc79">text/plain</span> 1
+<span style="color:#11a8cd">resources/unsubscribe</span> counter://value
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">increment</span> {}
+  <span style="color:#0dbc79">text </span>ok
+<span style="opacity:.55">server stderr:</span>
+  <span style="opacity:.55">subscribed: counter://value</span>
+  <span style="opacity:.55">unsubscribed: counter://value</span></pre></div>
+<p class="usedlabel">Functions and types used (click to open in the cheatsheet):</p>
+<p class="chips"><a class="chip core" href="../cheatsheet.html#fn-mcp-NewServer">mcp.NewServer</a> <span class="chip type">mcp.Implementation</span> <span class="chip type">mcp.ServerOptions</span> <span class="chip type">mcp.SubscribeRequest</span> <span class="chip type">mcp.UnsubscribeRequest</span> <span class="chip type">mcp.Resource</span> <span class="chip type">mcp.ReadResourceRequest</span> <span class="chip type">mcp.ReadResourceResult</span> <span class="chip type">mcp.ResourceContents</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-AddTool">mcp.AddTool</a> <span class="chip type">mcp.Tool</span> <span class="chip type">mcp.CallToolRequest</span> <span class="chip type">mcp.CallToolResult</span> <span class="chip type">mcp.ResourceUpdatedNotificationParams</span> <span class="chip type">mcp.Content</span> <span class="chip type">mcp.TextContent</span> <span class="chip type">mcp.StdioTransport</span> <a class="chip core" href="../cheatsheet.html#fn-mcp-AddResource">mcp.AddResource</a> <a class="chip core" href="../cheatsheet.html#fn-mcp-ResourceUpdated">mcp.ResourceUpdated</a> <a class="chip core" href="../cheatsheet.html#fn-mcp-Run">mcp.Run</a></p>
+<div class="exbuttons">
+  <button class="exdownbtn" id="copybtn">copy code</button>
+  <a class="exdownbtn" id="dlbtn" download="main.go">download main.go</a>
+</div>
+<p class="usedlabel">Run it:</p>
+<pre class="runbox">mkdir server_subscriptions &amp;&amp; cd server_subscriptions
+go mod init server_subscriptions
+# save the code below as main.go, then:
+go get github.com/modelcontextprotocol/go-sdk@v1.9.0
+go mod tidy
+go build -o counter . &amp;&amp; claude mcp add counter -- &quot;$PWD/counter&quot;
+# or try it in a browser UI:
+npx @modelcontextprotocol/inspector &quot;$PWD/counter&quot;</pre>
+<div class="codebox"><pre class="lines">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64</pre><pre class="code"><code><span class="c">// MCP Go SDK example - resource subscriptions</span>
+<span class="c">//</span>
+<span class="c">// Example complexity rating: [★★★★] 4/4</span>
+<span class="c">//</span>
+<span class="c">// A client can subscribe to a resource URI. When the data changes, the</span>
+<span class="c">// server calls ResourceUpdated and every subscribed session gets</span>
+<span class="c">// notifications/resources/updated (only a ping: the client must read the</span>
+<span class="c">// resource again). Setting SubscribeHandler enables the capability.</span>
+<span class="c">//</span>
+<span class="c">// Connect: go build -o counter . &amp;&amp; claude mcp add counter -- &quot;$PWD/counter&quot;</span>
+<span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;log&quot;</span>
+	<span class="s">&quot;sync&quot;</span>
+
+	<span class="s">&quot;github.com/modelcontextprotocol/go-sdk/mcp&quot;</span>
+)
+
+<span class="k">const</span> counterURI = <span class="s">&quot;counter://value&quot;</span>
+
+<span class="k">var</span> (
+	mu    sync.<span class="t">Mutex</span>
+	value <span class="b">int</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	server := mcp.<span class="f">NewServer</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;counter&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, &amp;mcp.<span class="t">ServerOptions</span>{
+		SubscribeHandler: <span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">SubscribeRequest</span>) <span class="b">error</span> {
+			log.<span class="f">Println</span>(<span class="s">&quot;subscribed:&quot;</span>, req.<span class="t">Params</span>.<span class="t">URI</span>)
+			<span class="k">return</span> <span class="b">nil</span> <span class="c">// return an error to refuse the subscription</span>
+		},
+		UnsubscribeHandler: <span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">UnsubscribeRequest</span>) <span class="b">error</span> {
+			log.<span class="f">Println</span>(<span class="s">&quot;unsubscribed:&quot;</span>, req.<span class="t">Params</span>.<span class="t">URI</span>)
+			<span class="k">return</span> <span class="b">nil</span>
+		},
+	})
+
+	server.<span class="f">AddResource</span>(&amp;mcp.<span class="t">Resource</span>{URI: counterURI, Name: <span class="s">&quot;counter&quot;</span>, MIMEType: <span class="s">&quot;text/plain&quot;</span>},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">ReadResourceRequest</span>) (*mcp.<span class="t">ReadResourceResult</span>, <span class="b">error</span>) {
+			mu.<span class="f">Lock</span>()
+			<span class="k">defer</span> mu.<span class="f">Unlock</span>()
+			<span class="k">return</span> &amp;mcp.<span class="t">ReadResourceResult</span>{Contents: []*mcp.<span class="t">ResourceContents</span>{
+				{URI: counterURI, MIMEType: <span class="s">&quot;text/plain&quot;</span>, Text: fmt.<span class="f">Sprint</span>(value)}}}, <span class="b">nil</span>
+		})
+
+	mcp.<span class="f">AddTool</span>(server, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;increment&quot;</span>, Description: <span class="s">&quot;add one to the counter&quot;</span>},
+		<span class="k">func</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in <span class="k">struct</span>{}) (*mcp.<span class="t">CallToolResult</span>, <span class="b">any</span>, <span class="b">error</span>) {
+			mu.<span class="f">Lock</span>()
+			value++
+			mu.<span class="f">Unlock</span>()
+			<span class="c">// Tell subscribers the resource changed. Unsubscribed sessions get nothing.</span>
+			<span class="k">if</span> err := server.<span class="f">ResourceUpdated</span>(ctx, &amp;mcp.<span class="t">ResourceUpdatedNotificationParams</span>{URI: counterURI}); err != <span class="b">nil</span> {
+				<span class="k">return</span> <span class="b">nil</span>, <span class="b">nil</span>, err
+			}
+			<span class="k">return</span> &amp;mcp.<span class="t">CallToolResult</span>{Content: []mcp.<span class="t">Content</span>{&amp;mcp.<span class="t">TextContent</span>{Text: <span class="s">&quot;ok&quot;</span>}}}, <span class="b">nil</span>, <span class="b">nil</span>
+		})
+
+	<span class="k">if</span> err := server.<span class="f">Run</span>(context.<span class="f">Background</span>(), &amp;mcp.<span class="t">StdioTransport</span>{}); err != <span class="b">nil</span> {
+		log.<span class="f">Fatal</span>(err)
+	}
+}</code></pre></div>
+<div class="exnav"><a href="server_sampling.html">← server_sampling</a><a href="../examples.html">all examples</a><a href="client_command.html">client_command →</a></div>
+<script type="text/plain" id="rawsrc">// MCP Go SDK example - resource subscriptions
+//
+// Example complexity rating: [★★★★] 4/4
+//
+// A client can subscribe to a resource URI. When the data changes, the
+// server calls ResourceUpdated and every subscribed session gets
+// notifications/resources/updated (only a ping: the client must read the
+// resource again). Setting SubscribeHandler enables the capability.
+//
+// Connect: go build -o counter . && claude mcp add counter -- "$PWD/counter"
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"sync"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+const counterURI = "counter://value"
+
+var (
+	mu    sync.Mutex
+	value int
+)
+
+func main() {
+	server := mcp.NewServer(&mcp.Implementation{Name: "counter", Version: "v1.0.0"}, &mcp.ServerOptions{
+		SubscribeHandler: func(ctx context.Context, req *mcp.SubscribeRequest) error {
+			log.Println("subscribed:", req.Params.URI)
+			return nil // return an error to refuse the subscription
+		},
+		UnsubscribeHandler: func(ctx context.Context, req *mcp.UnsubscribeRequest) error {
+			log.Println("unsubscribed:", req.Params.URI)
+			return nil
+		},
+	})
+
+	server.AddResource(&mcp.Resource{URI: counterURI, Name: "counter", MIMEType: "text/plain"},
+		func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{
+				{URI: counterURI, MIMEType: "text/plain", Text: fmt.Sprint(value)}}}, nil
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "increment", Description: "add one to the counter"},
+		func(ctx context.Context, req *mcp.CallToolRequest, in struct{}) (*mcp.CallToolResult, any, error) {
+			mu.Lock()
+			value++
+			mu.Unlock()
+			// Tell subscribers the resource changed. Unsubscribed sessions get nothing.
+			if err := server.ResourceUpdated(ctx, &mcp.ResourceUpdatedNotificationParams{URI: counterURI}); err != nil {
+				return nil, nil, err
+			}
+			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: "ok"}}}, nil, nil
+		})
+
+	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
+		log.Fatal(err)
+	}
+}
+</script>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+<script>
+const src = document.getElementById('rawsrc').textContent;
+document.getElementById('dlbtn').href = URL.createObjectURL(new Blob([src], {type: 'text/plain'}));
+document.getElementById('copybtn').onclick = function () {
+  navigator.clipboard.writeText(src).then(() => { this.textContent = 'copied ✔'; setTimeout(() => this.textContent = 'copy code', 1500); });
+};
+</script>
+</body>
+</html>

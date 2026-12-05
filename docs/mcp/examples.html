@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - examples</title>
+<link rel="stylesheet" href="../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="index.html">about</a><a id="active" href="examples.html">examples</a><a href="cheatsheet.html">cheatsheet</a><a href="../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content">
+<p>Examples are organized by colors depending on what they focus on. Every example is a complete <code>main.go</code>
+that compiles against the SDK version above. The thumbnails are real output: <b>server</b> examples are started by a small
+demo client that lists their features and calls them over stdio (the same way Claude Code does); the others run on their own.</p>
+<p>Click on a category to filter examples:</p>
+<div id="filter_menu"><div class="filter legendButton all active" data-filter="all">all</div><div class="filter legendButton core" data-filter="server">server</div><div class="filter legendButton shapes" data-filter="client">client</div><div class="filter legendButton textures" data-filter="transport">transports</div><div class="filter legendButton apps" data-filter="apps">complete servers</div></div>
+<p id="filter_function_label">Or filter by the functions used in the example:</p>
+<div id="filter_function"><input type="text" placeholder="function name, e.g. mcp.AddTool or Elicit"><p id="matches_counter"></p></div>
+<p>Examples are rated by complexity with stars: one star (⭐☆☆☆) for the basic ones and four stars (⭐⭐⭐⭐) for the most complex.</p>
+<div id="container"><div class="mix fcore" data-mod="server" data-name="server_hello" data-fns="mcp.CallToolRequest mcp.CallToolResult mcp.Content mcp.TextContent mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.StdioTransport mcp.Run"><a href="examples/server_hello.html" title="The smallest useful MCP server: one tool, served over stdin/stdout. mcp.AddTool infers the input JSON schema from the Go struct, decodes and validates the arguments, and turns your return values into a tool result."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_hello  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">hello</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/list</span> → 1 tool(s)
+  <span style="font-weight:bold">greet</span>(name*: string)  <span style="opacity:.55">say hi to someone</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">greet</span> {&quot;name&quot;:&quot;Ada&quot;}
+  <span style="color:#0dbc79">text </span>Hi Ada!</pre><div class="extext"><p>hello server</p></div></a><div class="cardlabel"><span class="difficulty">⭐☆☆☆</span> <span class="exname">server_hello</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_instructions" data-fns="mcp.NewServer mcp.Implementation mcp.ServerOptions mcp.AddTool mcp.Tool mcp.CallToolRequest mcp.CallToolResult mcp.StdioTransport mcp.Run"><a href="examples/server_instructions.html" title="The Implementation and ServerOptions.Instructions are sent to the client in the initialize response. Clients like Claude Code add the instructions to the model&#x27;s context, so use them to explain when to use your tools."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_instructions  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">todo</span> &quot;Todo list&quot; v0.3.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+  <span style="opacity:.55">instructions:</span> A tiny todo list. Call add_todo for every task the user mentions; it returns the whole list.
+<span style="color:#11a8cd">tools/list</span> → 1 tool(s)
+  <span style="font-weight:bold">add_todo</span>(item*: string)  <span style="opacity:.55">add an item and return the list</span>
+    <span style="opacity:.55">→ output: []string</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">add_todo</span> {&quot;item&quot;:&quot;buy milk&quot;}
+  <span style="color:#0dbc79">structured</span> [&quot;buy milk&quot;]
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">add_todo</span> {&quot;item&quot;:&quot;write docs&quot;}
+  <span style="color:#0dbc79">structured</span> [&quot;buy milk&quot;,&quot;write docs&quot;]</pre><div class="extext"><p>server info and instructions</p></div></a><div class="cardlabel"><span class="difficulty">⭐☆☆☆</span> <span class="exname">server_instructions</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_tool_annotations" data-fns="mcp.CallToolRequest mcp.CallToolResult mcp.Content mcp.TextContent mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.ToolAnnotations mcp.StdioTransport mcp.Run"><a href="examples/server_tool_annotations.html" title="Annotations are hints for the client (not enforced): a read-only tool can be auto-approved, a destructive one should ask the user first. Title is the human-friendly name shown in UIs; Name is what the model calls."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_tool_annotations  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">files</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/list</span> → 2 tool(s)
+  <span style="font-weight:bold">delete_file</span>(path*: string) <span style="opacity:.55">&quot;Delete file&quot;</span> <span style="color:#bc3fbc">[destructive idempotent closedWorld]</span>  <span style="opacity:.55">delete a file from the workspace</span>
+  <span style="font-weight:bold">read_file</span>(path*: string) <span style="opacity:.55">&quot;Read file&quot;</span> <span style="color:#bc3fbc">[readOnly closedWorld]</span>  <span style="opacity:.55">read a file from the workspace</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">read_file</span> {&quot;path&quot;:&quot;main.go&quot;}
+  <span style="color:#0dbc79">text </span>(contents of main.go)</pre><div class="extext"><p>tool titles and annotations</p></div></a><div class="cardlabel"><span class="difficulty">⭐☆☆☆</span> <span class="exname">server_tool_annotations</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_content_types" data-fns="mcp.CallToolRequest mcp.CallToolResult mcp.Content mcp.TextContent mcp.ImageContent mcp.EmbeddedResource mcp.ResourceContents mcp.ResourceLink mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.StdioTransport mcp.Run"><a href="examples/server_content_types.html" title="A tool result is a list of content blocks: text, images (raw bytes, the SDK base64-encodes them), audio, embedded resources (the data inline) and resource links (just a pointer the client can read later)."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_content_types  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">report</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">weekly_report</span> {}
+  <span style="color:#0dbc79">text </span>Weekly report attached.
+  <span style="color:#bc3fbc">image</span> image/png, 67 bytes
+  <span style="color:#bc3fbc">resource</span> report://week/48 (text/csv) &quot;day,notes\nmon,3\ntue,5\n&quot;
+  <span style="color:#bc3fbc">link</span> report://week/47 &quot;last week&quot; text/csv</pre><div class="extext"><p>content types in a tool result</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐☆☆</span> <span class="exname">server_content_types</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_prompts" data-fns="mcp.GetPromptRequest mcp.GetPromptResult mcp.PromptMessage mcp.TextContent mcp.NewServer mcp.Implementation mcp.Prompt mcp.PromptArgument mcp.StdioTransport mcp.AddPrompt mcp.Run"><a href="examples/server_prompts.html" title="Prompts are reusable message templates the user picks (in Claude Code they show up as /mcp__server__name slash commands). Arguments are always strings; the handler builds the messages from them."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_prompts  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">review</span> v1.0.0  [prompts logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">prompts/list</span> → 1 prompt(s)
+  <span style="font-weight:bold">code_review</span>(language*, focus)  <span style="opacity:.55">ask for a focused code review</span>
+<span style="color:#11a8cd">prompts/get</span> <span style="font-weight:bold">code_review</span> {&quot;language&quot;:&quot;Go&quot;}
+  <span style="color:#0dbc79">user</span> Review the following Go code. Focus on correctness. List problems with file:line.
+<span style="color:#11a8cd">prompts/get</span> <span style="font-weight:bold">code_review</span> {&quot;focus&quot;:&quot;error handling&quot;,&quot;language&quot;:&quot;Go&quot;}
+  <span style="color:#0dbc79">user</span> Review the following Go code. Focus on error handling. List problems with file:line.</pre><div class="extext"><p>prompts with arguments</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐☆☆</span> <span class="exname">server_prompts</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_resources" data-fns="mcp.ReadResourceRequest mcp.ReadResourceResult mcp.ResourceNotFoundError mcp.ResourceContents mcp.NewServer mcp.Implementation mcp.Resource mcp.StdioTransport mcp.AddResource mcp.Run"><a href="examples/server_resources.html" title="Resources are data the client can read by URI (files, records, docs). Unlike tools, the application decides when to read them, not the model. The handler gets the requested URI and returns one or more contents."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_resources  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">docs</span> v1.0.0  [resources logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">resources/list</span> → 2 resource(s)
+  <span style="font-weight:bold">docs://changelog</span>  changelog <span style="opacity:.55"> release notes</span>
+  <span style="font-weight:bold">docs://readme</span>  readme <span style="opacity:.55">text/markdown </span>
+<span style="color:#11a8cd">resources/read</span> docs://readme
+  <span style="color:#0dbc79">text/markdown</span> # GoNotes
+                A notes app for the terminal.
+<span style="color:#11a8cd">resources/read</span> docs://missing
+  <span style="color:#cd3131">protocol error</span> calling &quot;resources/read&quot;: Resource not found</pre><div class="extext"><p>static resources</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐☆☆</span> <span class="exname">server_resources</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_tool_errors" data-fns="mcp.CallToolRequest mcp.CallToolResult mcp.Content mcp.TextContent mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.StdioTransport mcp.Run"><a href="examples/server_tool_errors.html" title="An error returned from a ToolHandlerFor becomes a normal result with isError: true, so the model can read it and try again. Arguments that do not match the input schema are rejected by the SDK before your handler runs. Calling a tool that does not exist is a JSON-RPC (protocol) error."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_tool_errors  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">calc</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/list</span> → 1 tool(s)
+  <span style="font-weight:bold">divide</span>(a*: number, b*: number)  <span style="opacity:.55">a / b</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">divide</span> {&quot;a&quot;:1,&quot;b&quot;:4}
+  <span style="color:#0dbc79">text </span>0.25
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">divide</span> {&quot;a&quot;:1,&quot;b&quot;:0}
+  <span style="color:#cd3131">isError: true</span>
+  <span style="color:#0dbc79">text </span>cannot divide by zero, pick another b
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">divide</span> {&quot;a&quot;:&quot;one&quot;,&quot;b&quot;:2}
+  <span style="color:#cd3131">isError: true</span>
+  <span style="color:#0dbc79">text </span>validating &quot;arguments&quot;: validating root: validating /properties/a: type: one has type &quot;string&quot;, want &quot;number&quot;
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">multiply</span> {&quot;a&quot;:2,&quot;b&quot;:3}
+  <span style="color:#cd3131">protocol error</span> calling &quot;tools/call&quot;: unknown tool &quot;multiply&quot;</pre><div class="extext"><p>tool errors vs protocol errors</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐☆☆</span> <span class="exname">server_tool_errors</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_tool_schema" data-fns="mcp.CallToolRequest mcp.CallToolResult mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.StdioTransport mcp.Run"><a href="examples/server_tool_schema.html" title="With a typed Out value, AddTool also infers an output schema and returns the value as structuredContent (plus a JSON text copy in Content for older clients). Pointer and omitempty fields become optional; the rest are required. jsonschema tags become property descriptions."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_tool_schema  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">weather</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/list</span> → 1 tool(s)
+  <span style="font-weight:bold">forecast</span>(city*: string, days: integer, units: string)  <span style="opacity:.55">fake weather forecast</span>
+    <span style="opacity:.55">→ output: {city*: string, days*: []object, units*: string}</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">forecast</span> {&quot;city&quot;:&quot;lisbon&quot;,&quot;days&quot;:2}
+  <span style="color:#0dbc79">structured</span> {&quot;city&quot;:&quot;Lisbon&quot;,&quot;days&quot;:[{&quot;day&quot;:1,&quot;high&quot;:18,&quot;summary&quot;:&quot;sunny&quot;},{&quot;day&quot;:2,&quot;high&quot;:19.5,&quot;summary&quot;:&quot;cloudy&quot;}],&quot;units&quot;:&quot;celsius&quot;}
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">forecast</span> {&quot;city&quot;:&quot;oslo&quot;,&quot;units&quot;:&quot;fahrenheit&quot;}
+  <span style="color:#0dbc79">structured</span> {&quot;city&quot;:&quot;Oslo&quot;,&quot;days&quot;:[{&quot;day&quot;:1,&quot;high&quot;:64.4,&quot;summary&quot;:&quot;sunny&quot;}],&quot;units&quot;:&quot;fahrenheit&quot;}</pre><div class="extext"><p>typed input and structured output</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐☆☆</span> <span class="exname">server_tool_schema</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_completion" data-fns="mcp.CompleteRequest mcp.CompleteResult mcp.CompletionResultDetails mcp.GetPromptRequest mcp.GetPromptResult mcp.PromptMessage mcp.TextContent mcp.NewServer mcp.Implementation mcp.ServerOptions mcp.Prompt mcp.PromptArgument mcp.StdioTransport mcp.AddPrompt mcp.Run"><a href="examples/server_completion.html" title="Setting ServerOptions.CompletionHandler enables completion/complete: the client sends what the user has typed so far for a prompt argument (or a resource template variable) and the server suggests values."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_completion  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">translate</span> v1.0.0  [prompts completions logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">prompts/list</span> → 1 prompt(s)
+  <span style="font-weight:bold">translate</span>(language*)  
+<span style="color:#11a8cd">completion/complete</span> prompt translate, language=&quot;s&quot;
+  <span style="color:#0dbc79">values</span> [&quot;spanish&quot;,&quot;swedish&quot;]
+<span style="color:#11a8cd">completion/complete</span> prompt translate, language=&quot;po&quot;
+  <span style="color:#0dbc79">values</span> [&quot;portuguese&quot;]
+<span style="color:#11a8cd">prompts/get</span> <span style="font-weight:bold">translate</span> {&quot;language&quot;:&quot;portuguese&quot;}
+  <span style="color:#0dbc79">user</span> Translate the next message to portuguese.</pre><div class="extext"><p>argument completion</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐☆</span> <span class="exname">server_completion</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_dynamic_tools" data-fns="mcp.NewServer mcp.Implementation mcp.CallToolRequest mcp.CallToolResult mcp.Content mcp.TextContent mcp.AddTool mcp.Tool mcp.StdioTransport mcp.RemoveTools mcp.Run"><a href="examples/server_dynamic_tools.html" title="Tools, prompts and resources can change while clients are connected. AddTool and RemoveTools notify every session with notifications/tools/list_changed, and clients list the tools again. Here a &quot;login&quot; tool unlocks an admin tool and then removes itself."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_dynamic_tools  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">admin</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/list</span> → 1 tool(s)
+  <span style="font-weight:bold">login</span>(password*: string)  <span style="opacity:.55">unlock admin tools</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">login</span> {&quot;password&quot;:&quot;guess&quot;}
+  <span style="color:#cd3131">isError: true</span>
+  <span style="color:#0dbc79">text </span>wrong password
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">login</span> {&quot;password&quot;:&quot;hunter2&quot;}
+  <span style="color:#e5e510">← notifications/tools/list_changed</span>
+  <span style="color:#0dbc79">text </span>admin tools unlocked
+<span style="color:#11a8cd">tools/list</span> → 1 tool(s)
+  <span style="font-weight:bold">purge_cache</span>()  <span style="opacity:.55">admin: purge the cache</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">purge_cache</span> {}
+  <span style="color:#0dbc79">text </span>cache purged</pre><div class="extext"><p>adding and removing tools at runtime</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐☆</span> <span class="exname">server_dynamic_tools</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_logging" data-fns="mcp.CallToolRequest mcp.CallToolResult mcp.NewLoggingHandler mcp.LoggingHandlerOptions mcp.Content mcp.TextContent mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.StdioTransport mcp.Run"><a href="examples/server_logging.html" title="NewLoggingHandler is a slog.Handler that sends notifications/message to the client of one session. The client picks the minimum level with logging/setLevel; messages below it are dropped. Note: the logging feature is deprecated in protocol version 2026-07-28 (SEP-2577) but still works; plain stderr logs are the long-term option for stdio servers."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_logging  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">deploy</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">logging/setLevel</span> info
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">deploy</span> {&quot;service&quot;:&quot;api&quot;}
+  <span style="color:#e5e510">← log info</span> [deploy] {&quot;msg&quot;:&quot;rolling out&quot;,&quot;replicas&quot;:3,&quot;service&quot;:&quot;api&quot;}
+  <span style="color:#e5e510">← log warning</span> [deploy] {&quot;msg&quot;:&quot;one replica slow to start&quot;,&quot;replica&quot;:2}
+  <span style="color:#0dbc79">text </span>api deployed
+<span style="color:#11a8cd">logging/setLevel</span> debug
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">deploy</span> {&quot;service&quot;:&quot;web&quot;}
+  <span style="color:#e5e510">← log debug</span> [deploy] {&quot;msg&quot;:&quot;resolving image&quot;,&quot;service&quot;:&quot;web&quot;}
+  <span style="color:#e5e510">← log info</span> [deploy] {&quot;msg&quot;:&quot;rolling out&quot;,&quot;replicas&quot;:3,&quot;service&quot;:&quot;web&quot;}
+  <span style="color:#e5e510">← log warning</span> [deploy] {&quot;msg&quot;:&quot;one replica slow to start&quot;,&quot;replica&quot;:2}
+  <span style="color:#0dbc79">text </span>web deployed</pre><div class="extext"><p>logging to the client with slog</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐☆</span> <span class="exname">server_logging</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_low_level_tool" data-fns="mcp.NewServer mcp.Implementation mcp.Tool mcp.CallToolRequest mcp.CallToolResult mcp.Content mcp.TextContent mcp.StdioTransport mcp.AddTool mcp.Run"><a href="examples/server_low_level_tool.html" title="Server.AddTool (the method, not the generic function) gives you the raw JSON arguments and returns your result as-is: no schema inference, no validation. Use it when the schema is dynamic (built at runtime, loaded from a file) or when you want full control over the result."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_low_level_tool  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">echo</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/list</span> → 1 tool(s)
+  <span style="font-weight:bold">echo_fields</span>(fields*: object)  <span style="opacity:.55">echo key=value pairs, sorted</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">echo_fields</span> {&quot;fields&quot;:{&quot;lang&quot;:&quot;go&quot;,&quot;name&quot;:&quot;ada&quot;}}
+  <span style="color:#0dbc79">text </span>lang=go
+  <span style="color:#0dbc79">text </span>name=ada
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">echo_fields</span> {&quot;fields&quot;:&quot;oops&quot;}
+  <span style="color:#cd3131">isError: true</span>
+  <span style="color:#0dbc79">text </span>json: cannot unmarshal string into Go struct field .fields of type map[string]string</pre><div class="extext"><p>low-level Server.AddTool</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐☆</span> <span class="exname">server_low_level_tool</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_middleware" data-fns="mcp.MethodHandler mcp.Request mcp.Result mcp.CallToolRequest mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.CallToolResult mcp.Content mcp.TextContent mcp.StdioTransport mcp.AddReceivingMiddleware mcp.Run"><a href="examples/server_middleware.html" title="A Middleware wraps the MethodHandler that serves every incoming message, like HTTP middleware. Here: one middleware times every request (logged to stderr), another counts tool calls by name and blocks a disabled tool."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_middleware  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">guarded</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">stats</span> {}
+  <span style="color:#0dbc79">text </span>map[stats:1]
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">shutdown</span> {}
+  <span style="color:#cd3131">protocol error</span> calling &quot;tools/call&quot;: tool shutdown is disabled by policy
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">stats</span> {}
+  <span style="color:#0dbc79">text </span>map[shutdown:1 stats:2]
+<span style="opacity:.55">server stderr:</span>
+  <span style="opacity:.55">server/discover  Xms err=&lt;nil&gt;</span>
+  <span style="opacity:.55">tools/call       Xms err=&lt;nil&gt;</span>
+  <span style="opacity:.55">tools/call       Xms err=tool shutdown is disabled by policy</span>
+  <span style="opacity:.55">tools/call       Xms err=&lt;nil&gt;</span>
+  <span style="opacity:.55">subscriptions/listen Xms err=&lt;nil&gt;</span></pre><div class="extext"><p>receiving middleware</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐☆</span> <span class="exname">server_middleware</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_progress" data-fns="mcp.CallToolRequest mcp.CallToolResult mcp.ProgressNotificationParams mcp.Content mcp.TextContent mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.StdioTransport mcp.After mcp.NotifyProgress mcp.Run"><a href="examples/server_progress.html" title="For slow tools, the client can send a progress token with the call. The server answers with notifications/progress messages carrying that token, so the client can show a progress bar. No token means nobody is listening."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_progress  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">indexer</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">index</span> {&quot;files&quot;:4}<span style="opacity:.55">  (progressToken tok-1)</span>
+  <span style="color:#e5e510">← progress</span> 1/4 indexed file 1
+  <span style="color:#e5e510">← progress</span> 2/4 indexed file 2
+  <span style="color:#e5e510">← progress</span> 3/4 indexed file 3
+  <span style="color:#e5e510">← progress</span> 4/4 indexed file 4
+  <span style="color:#0dbc79">text </span>indexed 4 files
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">index</span> {&quot;files&quot;:2}
+  <span style="color:#0dbc79">text </span>indexed 2 files</pre><div class="extext"><p>progress notifications</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐☆</span> <span class="exname">server_progress</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_resource_templates" data-fns="mcp.ReadResourceRequest mcp.ReadResourceResult mcp.ResourceNotFoundError mcp.ResourceContents mcp.NewServer mcp.Implementation mcp.ResourceTemplate mcp.StdioTransport mcp.AddResourceTemplate mcp.Run"><a href="examples/server_resource_templates.html" title="A resource template (RFC 6570 URI template) covers a whole family of resources, like one URI per database row. The server only advertises the template; the handler parses the concrete URI it receives."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_resource_templates  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">users</span> v1.0.0  [resources logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">resources/templates/list</span> → 1 template(s)
+  <span style="font-weight:bold">users://{id}</span>  user <span style="opacity:.55">one user record, by id</span>
+<span style="color:#11a8cd">resources/read</span> users://1
+  <span style="color:#0dbc79">application/json</span> {&quot;id&quot;:&quot;1&quot;,&quot;name&quot;:&quot;Ada&quot;,&quot;admin&quot;:true}
+<span style="color:#11a8cd">resources/read</span> users://9
+  <span style="color:#cd3131">protocol error</span> calling &quot;resources/read&quot;: Resource not found</pre><div class="extext"><p>resource templates</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐☆</span> <span class="exname">server_resource_templates</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_roots" data-fns="mcp.CallToolRequest mcp.CallToolResult mcp.ListRootsResult mcp.InputRequestMap mcp.ListRootsParams mcp.Content mcp.TextContent mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.StdioTransport mcp.ProtocolVersion mcp.ListRoots mcp.Run"><a href="examples/server_roots.html" title="Roots are file:// URIs the client says the server may work in, usually the open project. Since protocol 2026-07-28 a tool asks for them with an input request (*mcp.ListRootsParams in InputRequests). Note: roots are deprecated in that version (SEP-2577); prefer taking paths as tool arguments in new servers."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_roots  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">workspace</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">workspaces</span> {}
+  <span style="color:#0dbc79">text </span>notes -&gt; file:///home/you/notes
+       project -&gt; file:///home/you/project</pre><div class="extext"><p>roots (which folders the client allows)</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐☆</span> <span class="exname">server_roots</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_elicitation" data-fns="mcp.CallToolRequest mcp.CallToolResult mcp.ElicitParams mcp.ElicitResult mcp.InputRequestMap mcp.Content mcp.TextContent mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.StdioTransport mcp.ProtocolVersion mcp.Elicit mcp.Run"><a href="examples/server_elicitation.html" title="A tool can ask the USER (not the model) for input with a small form described by a flat JSON schema; the answer is accept (with content), decline or cancel. Since protocol 2026-07-28 the server does not send a request back: it returns InputRequests, the client asks the user and calls the tool again with InputResponses (SEP-2322; the Go client does the retry for you). Older clients still get a direct Elicit request."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_elicitation  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">shop</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">order</span> {&quot;item&quot;:&quot;coffee beans&quot;}
+  <span style="color:#2472c8">← input request: elicitation</span> &quot;Confirm the order for coffee beans&quot;
+    <span style="opacity:.55">form: express: boolean, quantity*: integer</span>
+    <span style="opacity:.55">user answers: accept {&quot;express&quot;:true,&quot;quantity&quot;:2}</span>
+  <span style="color:#0dbc79">text </span>ordered 2 x coffee beans (express: true)</pre><div class="extext"><p>elicitation (ask the user mid-call)</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐⭐</span> <span class="exname">server_elicitation</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_sampling" data-fns="mcp.CallToolRequest mcp.CallToolResult mcp.CreateMessageParams mcp.SamplingMessage mcp.TextContent mcp.CreateMessageWithToolsResult mcp.InputRequestMap mcp.Content mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.StdioTransport mcp.ProtocolVersion mcp.CreateMessage mcp.Run"><a href="examples/server_sampling.html" title="Sampling asks the CLIENT to run its LLM and return the answer, so a server can use a model without its own API key. Since protocol 2026-07-28 it is an input request (returned in InputRequests, answered on the retry, like elicitation). Note: sampling is deprecated in that version (SEP-2577); new servers should call an LLM API directly."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_sampling  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">summarizer</span> v1.0.0  [tools logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">summarize</span> {&quot;text&quot;:&quot;Go is an open source programming language that makes it simple to build secure, scalable systems. It compiles fast and ships one static bi...
+  <span style="color:#2472c8">← input request: sampling</span> system=&quot;You summarize text in one short sentence.&quot; maxTokens=100
+    <span style="opacity:.55">client&#x27;s model answers</span>
+  <span style="color:#0dbc79">text </span>summary by client-model: Go is a small, fast language for servers.</pre><div class="extext"><p>sampling (ask the client&#x27;s model)</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐⭐</span> <span class="exname">server_sampling</span></div></div>
+<div class="mix fcore" data-mod="server" data-name="server_subscriptions" data-fns="mcp.NewServer mcp.Implementation mcp.ServerOptions mcp.SubscribeRequest mcp.UnsubscribeRequest mcp.Resource mcp.ReadResourceRequest mcp.ReadResourceResult mcp.ResourceContents mcp.AddTool mcp.Tool mcp.CallToolRequest mcp.CallToolResult mcp.ResourceUpdatedNotificationParams mcp.Content mcp.TextContent mcp.StdioTransport mcp.AddResource mcp.ResourceUpdated mcp.Run"><a href="examples/server_subscriptions.html" title="A client can subscribe to a resource URI. When the data changes, the server calls ResourceUpdated and every subscribed session gets notifications/resources/updated (only a ping: the client must read the resource again). Setting SubscribeHandler enables the capability."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./server_subscriptions  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">counter</span> v1.0.0  [tools resources(subscribe) logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+<span style="color:#11a8cd">resources/read</span> counter://value
+  <span style="color:#0dbc79">text/plain</span> 0
+<span style="color:#11a8cd">resources/subscribe</span> counter://value
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">increment</span> {}
+  <span style="color:#e5e510">← notifications/resources/updated</span> counter://value
+  <span style="color:#0dbc79">text </span>ok
+<span style="color:#11a8cd">resources/read</span> counter://value
+  <span style="color:#0dbc79">text/plain</span> 1
+<span style="color:#11a8cd">resources/unsubscribe</span> counter://value
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">increment</span> {}
+  <span style="color:#0dbc79">text </span>ok
+<span style="opacity:.55">server stderr:</span>
+  <span style="opacity:.55">subscribed: counter://value</span>
+  <span style="opacity:.55">unsubscribed: counter://value</span></pre><div class="extext"><p>resource subscriptions</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐⭐</span> <span class="exname">server_subscriptions</span></div></div>
+<div class="mix fshapes" data-mod="client" data-name="client_command" data-fns="mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.CallToolRequest mcp.CallToolResult mcp.Content mcp.TextContent mcp.StdioTransport mcp.NewClient mcp.CommandTransport mcp.CallToolParams mcp.Run mcp.Connect mcp.Close mcp.InitializeResult mcp.CallTool"><a href="examples/client_command.html" title="CommandTransport starts a program and speaks MCP over its stdin/stdout, exactly like Claude Code does with &quot;claude mcp add name -- cmd&quot;. To stay a single file, this program starts ITSELF with the &quot;serve&quot; argument to act as the server."><pre class="term thumb"><span style="opacity:.55">$ go run .</span>
+client pid N started sysinfo
+sysinfo: linux/amd64, server pid N</pre><div class="extext"><p>client that launches a stdio server</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐☆☆</span> <span class="exname">client_command</span></div></div>
+<div class="mix fshapes" data-mod="client" data-name="client_list_features" data-fns="mcp.Server mcp.NewServer mcp.Implementation mcp.ServerOptions mcp.AddTool mcp.Tool mcp.CallToolRequest mcp.CallToolResult mcp.ReadResourceRequest mcp.ReadResourceResult mcp.ResourceNotFoundError mcp.Resource mcp.ResourceTemplate mcp.Prompt mcp.PromptArgument mcp.GetPromptRequest mcp.GetPromptResult mcp.NewInMemoryTransports mcp.NewClient mcp.ListToolsParams mcp.AddResource mcp.AddResourceTemplate mcp.AddPrompt mcp.Connect mcp.Close mcp.InitializeResult mcp.Tools mcp.Resources mcp.ResourceTemplates mcp.Prompts mcp.ListTools"><a href="examples/client_list_features.html" title="ClientSession.Tools, Resources, ResourceTemplates and Prompts are Go iterators (iter.Seq2) that follow the pagination cursors for you. The List* methods return one page at a time if you need the cursor yourself."><pre class="term thumb"><span style="opacity:.55">$ go run .</span>
+capabilities: tools=true resources=true prompts=true
+tool      alpha - tool alpha
+tool      beta - tool beta
+tool      gamma - tool gamma
+resource  file:///notes.txt
+template  db://{table}/{id}
+prompt    summarize args: 1
+first page: 2 tools, next cursor set: true</pre><div class="extext"><p>list everything a server offers</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐☆☆</span> <span class="exname">client_list_features</span></div></div>
+<div class="mix fshapes" data-mod="client" data-name="client_handlers" data-fns="mcp.Server mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.CallToolRequest mcp.CallToolResult mcp.ElicitResult mcp.InputRequestMap mcp.ElicitParams mcp.NewLoggingHandler mcp.ProgressNotificationParams mcp.Content mcp.TextContent mcp.NewClient mcp.ClientOptions mcp.LoggingMessageRequest mcp.ProgressNotificationClientRequest mcp.ElicitRequest mcp.NewInMemoryTransports mcp.SetLoggingLevelParams mcp.CallToolParams mcp.NotifyProgress mcp.Connect mcp.Close mcp.SetLoggingLevel mcp.CallTool"><a href="examples/client_handlers.html" title="A client is not only a caller: servers send it notifications (progress, log messages, list changes) and requests (elicitation). Each one has a handler in ClientOptions. Setting ElicitationHandler also tells the server the client supports elicitation. Note the tool runs twice: once to ask, once (automatically retried) with the answer."><pre class="term thumb"><span style="opacity:.55">$ go run .</span>
+[elicit] &quot;Save the results?&quot; -&gt; answering yes
+[log info] map[msg:starting work]
+[progress] 1/2
+[progress] 2/2
+result: done, user said accept map[save:true]</pre><div class="extext"><p>client handlers for server messages</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐☆</span> <span class="exname">client_handlers</span></div></div>
+<div class="mix ftextures" data-mod="transport" data-name="transport_in_memory" data-fns="mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.CallToolRequest mcp.CallToolResult mcp.NewInMemoryTransports mcp.NewClient mcp.CallToolParams mcp.TextContent mcp.Connect mcp.Close mcp.InitializeResult mcp.CallTool"><a href="examples/transport_in_memory.html" title="NewInMemoryTransports returns two connected ends of a pipe. Connect the server to one and the client to the other: no subprocess, no network. This is the easiest way to test a server (use it in your _test.go files)."><pre class="term thumb"><span style="opacity:.55">$ go run .</span>
+connected to adder v1.0.0 (protocol 2026-07-28)
+structured: map[sum:42]
+text:       {&quot;sum&quot;:42}
+server session ended: &lt;nil&gt;</pre><div class="extext"><p>server and client in one process</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐☆☆</span> <span class="exname">transport_in_memory</span></div></div>
+<div class="mix ftextures" data-mod="transport" data-name="transport_logging" data-fns="mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.CallToolRequest mcp.CallToolResult mcp.Content mcp.TextContent mcp.NewInMemoryTransports mcp.LoggingTransport mcp.NewClient mcp.CallToolParams mcp.Connect mcp.CallTool mcp.Close"><a href="examples/transport_logging.html" title="LoggingTransport wraps any transport and writes every message it reads or writes to an io.Writer. Great for learning the protocol and for debugging: this is exactly what goes over stdio or HTTP."><pre class="term thumb"><span style="opacity:.55">$ go run .</span>
+write: {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;server/discover&quot;,&quot;params&quot;:{&quot;_meta&quot;:{&quot;io.modelcontextprotocol/clientCapabilities&quot;:{&quot;roots&quot;:{&quot;listChanged&quot;:true}},&quot;io.modelcontextprotocol/clientInfo&quot;:{&quot;name&quot;:&quot;client&quot;,&quot;version&quot;:&quot;v1.0.0&quot;},&quot;io.modelcontextprotocol/protocolVersion&quot;:&quot;2026-07-28&quot;}}}
+read: {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{&quot;resultType&quot;:&quot;complete&quot;,&quot;_meta&quot;:{&quot;io.modelcontextprotocol/serverInfo&quot;:{&quot;name&quot;:&quot;ping&quot;,&quot;version&quot;:&quot;v1.0.0&quot;}},&quot;ttlMs&quot;:0,&quot;cacheScope&quot;:&quot;public&quot;,&quot;supportedVersions&quot;:[&quot;2026-07-28&quot;,&quot;2025-11-25&quot;,&quot;2025-06-18&quot;,&quot;2025-03-26&quot;,&quot;2024-11-05&quot;],&quot;capabilities&quot;:{&quot;logging&quot;:{},&quot;tools&quot;:{&quot;listChanged&quot;:true}}}}
+write: {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;_meta&quot;:{&quot;io.modelcontextprotocol/clientCapabilities&quot;:{&quot;roots&quot;:{&quot;listChanged&quot;:true}},&quot;io.modelcontextprotocol/clientInfo&quot;:{&quot;name&quot;:&quot;client&quot;,&quot;version&quot;:&quot;v1.0.0&quot;},&quot;io.modelcontextprotocol/protocolVersion&quot;:&quot;2026-07-28&quot;},&quot;name&quot;:&quot;pong&quot;,&quot;arguments&quot;:{}}}
+read: {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;result&quot;:{&quot;_meta&quot;:{&quot;io.modelcontextprotocol/serverInfo&quot;:{&quot;name&quot;:&quot;ping&quot;,&quot;version&quot;:&quot;v1.0.0&quot;}},&quot;content&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;text&quot;:&quot;pong&quot;}],&quot;resultType&quot;:&quot;complete&quot;}}
+read error: EOF</pre><div class="extext"><p>see the raw JSON-RPC messages</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐☆☆</span> <span class="exname">transport_logging</span></div></div>
+<div class="mix ftextures" data-mod="transport" data-name="transport_stateless_http" data-fns="mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.CallToolRequest mcp.CallToolResult mcp.Content mcp.TextContent mcp.NewStreamableHTTPHandler mcp.Server mcp.StreamableHTTPOptions mcp.Close"><a href="examples/transport_stateless_http.html" title="Stateless: true means no Mcp-Session-Id, so any replica behind a load balancer can answer any request (but the server cannot call back the client: no elicitation, sampling or roots). JSONResponse: true answers with application/json instead of an SSE stream. Here we POST raw JSON-RPC with net/http to show there is no magic."><pre class="term thumb"><span style="opacity:.55">$ go run .</span>
+POST http://127.0.0.1:PORT
+&gt; {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;version&quot;,&quot;arguments&quot;:{}}}
+status: 200 OK | content-type: application/json
+session header: &quot;&quot;
+&lt; {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{&quot;content&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;text&quot;:&quot;v1.0.0&quot;}]}}</pre><div class="extext"><p>stateless HTTP with plain JSON responses</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐☆</span> <span class="exname">transport_stateless_http</span></div></div>
+<div class="mix ftextures" data-mod="transport" data-name="transport_streamable_http" data-fns="mcp.NewServer mcp.Implementation mcp.AddTool mcp.Tool mcp.CallToolRequest mcp.CallToolResult mcp.Content mcp.TextContent mcp.NewStreamableHTTPHandler mcp.Server mcp.NewClient mcp.StreamableClientTransport mcp.CallToolParams mcp.Handle mcp.Close mcp.Connect mcp.ID mcp.CallTool"><a href="examples/transport_streamable_http.html" title="NewStreamableHTTPHandler serves MCP over HTTP (the transport for remote servers). getServer is called for each new session, so you can return a shared server or one per user. Here the HTTP server runs on a random local port and a client in the same program talks to it."><pre class="term thumb"><span style="opacity:.55">$ go run .</span>
+serving MCP at http://127.0.0.1:PORT/mcp
+session id: true
+hello over HTTP (via Go-http-client/1.1)</pre><div class="extext"><p>Streamable HTTP server and client</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐☆</span> <span class="exname">transport_streamable_http</span></div></div>
+<div class="mix fapps" data-mod="apps" data-name="app_notes" data-fns="mcp.NewServer mcp.Implementation mcp.ServerOptions mcp.AddTool mcp.Tool mcp.CallToolRequest mcp.CallToolResult mcp.ToolAnnotations mcp.ResourceTemplate mcp.ReadResourceRequest mcp.ReadResourceResult mcp.ResourceNotFoundError mcp.ResourceContents mcp.Prompt mcp.GetPromptRequest mcp.GetPromptResult mcp.PromptMessage mcp.TextContent mcp.StdioTransport mcp.AddResourceTemplate mcp.AddPrompt mcp.Run"><a href="examples/app_notes.html" title="A complete small server: tools to add, list and search notes, a resource template to read one note by id, and a prompt that asks the model to summarize the notes. Notes live in memory; swap the map for database/sql to make them persistent."><pre class="term thumb"><span style="opacity:.55">$ demo client ⇄ ./app_notes  (stdio)</span>
+<span style="color:#11a8cd">connect</span> → <span style="font-weight:bold">notes</span> v1.0.0  [tools resources prompts logging]  <span style="opacity:.55">protocol 2026-07-28</span>
+  <span style="opacity:.55">instructions:</span> Personal notes. Search before adding to avoid duplicates.
+<span style="color:#11a8cd">tools/list</span> → 3 tool(s)
+  <span style="font-weight:bold">add_note</span>(body*: string, title*: string)  <span style="opacity:.55">create a note</span>
+    <span style="opacity:.55">→ output: {body*: string, id*: integer, title*: string}</span>
+  <span style="font-weight:bold">list_notes</span>() <span style="color:#bc3fbc">[readOnly closedWorld]</span>  <span style="opacity:.55">list every note</span>
+    <span style="opacity:.55">→ output: {notes*: []object}</span>
+  <span style="font-weight:bold">search_notes</span>(query*: string) <span style="color:#bc3fbc">[readOnly closedWorld]</span>  <span style="opacity:.55">find notes containing a text</span>
+    <span style="opacity:.55">→ output: {notes*: []object}</span>
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">search_notes</span> {&quot;query&quot;:&quot;go&quot;}
+  <span style="color:#0dbc79">structured</span> {&quot;notes&quot;:[{&quot;body&quot;:&quot;read the Go SDK docs&quot;,&quot;id&quot;:2,&quot;title&quot;:&quot;mcp&quot;}]}
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">add_note</span> {&quot;body&quot;:&quot;FTS5 search for GoNotes&quot;,&quot;title&quot;:&quot;ideas&quot;}
+  <span style="color:#0dbc79">structured</span> {&quot;body&quot;:&quot;FTS5 search for GoNotes&quot;,&quot;id&quot;:3,&quot;title&quot;:&quot;ideas&quot;}
+<span style="color:#11a8cd">tools/call</span> <span style="font-weight:bold">add_note</span> {&quot;body&quot;:&quot;x&quot;,&quot;title&quot;:&quot; &quot;}
+  <span style="color:#cd3131">isError: true</span>
+  <span style="color:#0dbc79">text </span>title must not be empty
+<span style="color:#11a8cd">resources/read</span> note://3
+  <span style="color:#0dbc79">text/plain</span> ideas
+             
+             FTS5 search for GoNotes
+<span style="color:#11a8cd">prompts/get</span> <span style="font-weight:bold">summarize_notes</span> {}
+  <span style="color:#0dbc79">user</span> Summarize my notes in three bullets:
+       - groceries: milk, eggs, coffee
+       - mcp: read the Go SDK docs
+       - ideas: FTS5 search for GoNotes</pre><div class="extext"><p>notes server (tools + resources + prompt)</p></div></a><div class="cardlabel"><span class="difficulty">⭐⭐⭐⭐</span> <span class="exname">app_notes</span></div></div></div>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+<script src="../common/examples.js"></script>
+</body>
+</html>

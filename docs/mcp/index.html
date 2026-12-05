@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - MCP Go SDK</title>
+<link rel="stylesheet" href="../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a id="active" href="index.html">about</a><a href="examples.html">examples</a><a href="cheatsheet.html">cheatsheet</a><a href="../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page">
+<div class="content">
+<p class="tagline">A quick reference for building <b>Model Context Protocol</b> servers and clients in Go with the official
+<b>go-sdk</b> (<code>github.com/modelcontextprotocol/go-sdk/mcp</code>).</p>
+<div class="libs"><div class="lib-card core"><h3>Server</h3><p>Exposes tools (the model calls them), resources (data the app reads by URI) and prompts (templates the user picks). Handlers are plain Go functions; the SDK does the JSON-RPC.</p><code>mcp.NewServer · mcp.AddTool</code></div><div class="lib-card shapes"><h3>Client</h3><p>Connects to a server, lists and calls its features, and answers what the server asks back (elicitation, logs, progress). Claude Code is an MCP client.</p><code>mcp.NewClient · ClientSession</code></div><div class="lib-card textures"><h3>Transports</h3><p>How the bytes travel: stdin/stdout for local servers, Streamable HTTP for remote ones, in-memory pipes for tests.</p><code>Stdio · Command · HTTP</code></div></div>
+<h2>the picture</h2>
+<p>An MCP <b>host</b> (Claude Code, Claude Desktop, an IDE) runs one <b>client</b> per server. The client starts your server
+(or connects to its URL), asks what it offers, and the model decides when to call a tool. Everything is JSON-RPC: requests
+both ways, plus notifications. Your server never talks to the model directly.</p>
+<div class="diagram"><svg viewBox="0 0 780 300" xmlns="http://www.w3.org/2000/svg" font-family="Courier New, monospace" font-size="15">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#505050"/></marker></defs>
+<g stroke-width="5">
+<rect x="20" y="20" width="190" height="260" fill="#e1e1e1" stroke="#898888"/>
+<rect x="40" y="70" width="150" height="60" fill="#ffffff" stroke="#505050"/>
+<rect x="40" y="190" width="150" height="60" fill="#ebddae" stroke="#d3b157"/>
+<rect x="570" y="20" width="190" height="260" fill="#f0d6d6" stroke="#e66666"/>
+<rect x="590" y="70" width="150" height="40" fill="#c8eabf" stroke="#75a06d"/>
+<rect x="590" y="130" width="150" height="40" fill="#bedce8" stroke="#5d9cbd"/>
+<rect x="590" y="190" width="150" height="40" fill="#e3d4f3" stroke="#a77de0"/>
+</g>
+<g fill="#303030" text-anchor="middle">
+<text x="115" y="48" font-weight="bold">host</text>
+<text x="115" y="97" font-weight="bold">LLM</text><text x="115" y="116" font-size="12">picks tools</text>
+<text x="115" y="217" font-weight="bold">mcp.Client</text><text x="115" y="236" font-size="12">ClientSession</text>
+<text x="665" y="48" font-weight="bold">mcp.Server</text>
+<text x="665" y="95">tools</text><text x="665" y="155">resources</text><text x="665" y="215">prompts</text>
+<text x="665" y="262" font-size="12">ServerSession</text>
+</g>
+<g stroke="#505050" stroke-width="2.5" fill="none" marker-end="url(#ar)">
+<path d="M115,132 L115,186"/>
+<path d="M214,205 L566,205"/>
+<path d="M566,240 L214,240"/>
+</g>
+<g fill="#828282" font-size="12" text-anchor="middle">
+<text x="135" y="165" text-anchor="start">calls</text>
+<text x="390" y="196">tools/call · resources/read · prompts/get</text>
+<text x="390" y="258">results · notifications · input requests</text>
+<text x="390" y="140" font-size="13" fill="#5d9cbd">stdio | streamable HTTP</text>
+</g>
+</svg></div>
+<pre class="snippet"><code><span class="k">type</span> In <span class="k">struct</span> {
+    Name <span class="b">string</span> <span class="s">`json:&quot;name&quot; jsonschema:&quot;who to greet&quot;`</span>
+}
+
+<span class="k">func</span> <span class="f">greet</span>(ctx context.<span class="t">Context</span>, req *mcp.<span class="t">CallToolRequest</span>, in In) (*mcp.<span class="t">CallToolResult</span>, <span class="b">any</span>, <span class="b">error</span>) {
+    <span class="k">return</span> &amp;mcp.<span class="t">CallToolResult</span>{
+        Content: []mcp.<span class="t">Content</span>{&amp;mcp.<span class="t">TextContent</span>{Text: <span class="s">&quot;Hi &quot;</span> + in.<span class="t">Name</span>}},
+    }, <span class="b">nil</span>, <span class="b">nil</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+    s := mcp.<span class="f">NewServer</span>(&amp;mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;hello&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}, <span class="b">nil</span>)
+    mcp.<span class="f">AddTool</span>(s, &amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;greet&quot;</span>, Description: <span class="s">&quot;say hi&quot;</span>}, greet)
+    <span class="k">if</span> err := s.<span class="f">Run</span>(context.<span class="f">Background</span>(), &amp;mcp.<span class="t">StdioTransport</span>{}); err != <span class="b">nil</span> {
+        log.<span class="f">Fatal</span>(err)                   <span class="c">// stderr only: stdout is the protocol</span>
+    }
+}</code></pre>
+<p>Build it and register it with Claude Code: <code>go build -o hello . &amp;&amp; claude mcp add hello -- "$PWD/hello"</code>.
+To poke at it by hand, use the MCP Inspector: <code>npx @modelcontextprotocol/inspector "$PWD/hello"</code>.</p>
+<h2>learning resources</h2>
+<div class="tiles"><a class="tile core" href="cheatsheet.html">cheatsheet</a><a class="tile shapes" href="examples.html">27 examples</a><a class="tile textures" href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">mcp on pkg.go.dev</a><a class="tile text" href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">go-sdk on github</a><a class="tile models" href="https://modelcontextprotocol.io/specification" target="_blank">MCP specification</a><a class="tile audio" href="https://github.com/modelcontextprotocol/go-sdk/tree/main/examples" target="_blank">official examples</a><a class="tile shaders" href="https://modelcontextprotocol.io/docs/tools/inspector" target="_blank">MCP Inspector</a><a class="tile apps" href="https://docs.anthropic.com/en/docs/claude-code/mcp" target="_blank">MCP in Claude Code</a></div>
+<h2>how this site is organized</h2>
+<ul>
+<li><b>cheatsheet</b>: every exported function and method of the SDK, grouped by topic, one line each with a short
+description (extracted with <code>go doc</code> from v1.9.0), plus the structs you fill in most and a map from
+protocol methods to Go calls.</li>
+<li><b>examples</b>: small, complete programs: one feature per server example (typed tools, errors, resources, templates,
+prompts, progress, elicitation, completion, middleware, subscriptions…), clients, transports and a complete notes server.
+The output shown is real: each server is driven by a demo client over stdio.</li>
+<li>Names in the cheatsheet that appear in an example link to the examples that use them, and each example links
+back to the cheatsheet entries it uses.</li>
+<li>The SDK speaks protocol version <b>2026-07-28</b> by default and falls back to older versions for older peers.
+The big change for server authors: a tool that needs the user (elicitation), the client's model (sampling) or the client's
+folders (roots) no longer sends a request in the middle of the call. It returns <code>InputRequests</code>, and the client
+answers and calls the tool again. The elicitation, sampling and roots examples handle both ways.</li>
+<li>Roots, sampling and logging are <b>deprecated</b> in protocol version 2026-07-28 (SEP-2577). They still work and many
+clients use them, so they have examples, marked as deprecated.</li>
+<li>Regenerate everything with <code>python3 docs/_tools/build_mcp.py</code>. The SDK is fetched into a temporary module,
+so this repo's <code>go.mod</code> is not touched.</li>
+</ul>
+<h2>versions</h2>
+<ul><li>github.com/modelcontextprotocol/go-sdk v1.9.0</li></ul>
+</div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+
+</body>
+</html>

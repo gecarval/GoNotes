@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp docs - cheatsheet</title>
+<link rel="stylesheet" href="../common/main.css">
+<style>#logo span::after { content: "Model Context Protocol · Go SDK"; }</style>
+
+<script>
+(function () {
+  const saved = localStorage.getItem('theme');
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.classList.add('darkmode');
+})();
+function toggleDarkMode() {
+  const on = document.documentElement.classList.toggle('darkmode');
+  localStorage.setItem('theme', on ? 'dark' : 'light');
+}
+</script>
+</head>
+<body>
+<div class="header-container"><div class="header">
+  <a id="logo" href="index.html" title="mcp docs"><span>mcp docs</span></a>
+  <div class="nav-container">
+    <button class="btn-dark" onclick="toggleDarkMode()" title="switch light / dark theme">◐ theme</button>
+    <div class="menu"><a href="index.html">about</a><a href="examples.html">examples</a><a id="active" href="cheatsheet.html">cheatsheet</a><a href="../index.html">tui docs</a><a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp" target="_blank">pkg.go.dev</a><a href="https://github.com/modelcontextprotocol/go-sdk" target="_blank">github</a></div>
+  </div>
+</div></div>
+<div class="page wide">
+<div id="csheader">
+<p id="title">MCP Go SDK — servers and clients for the Model Context Protocol</p>
+<p id="plinks">[<a href="https://github.com/modelcontextprotocol/go-sdk">go-sdk</a>][<a href="https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp">pkg.go.dev</a>][<a href="https://modelcontextprotocol.io/specification">spec</a>][<a href="https://github.com/modelcontextprotocol/go-sdk/tree/main/examples">official examples</a>]</p>
+<p id="version">github.com/modelcontextprotocol/go-sdk v1.9.0 quick reference card  [<a id="downpdf" href="javascript:window.print()">print / save as PDF</a>]</p>
+</div>
+<p class="hint">Function names <a class="fn used" href="examples.html">underlined like this</a> are used in at least one example: click to see which. 32 of 113 distinct names (142 signatures) are covered by the 27 examples. JSON (un)marshalers and the <code>Get/SetProgressToken</code> methods that every <code>*Params</code> type has are left out.</p>
+<p class="jump"><a class="chip core" href="#pserver">server</a> <a class="chip shapes" href="#pclient">client</a> <a class="chip textures" href="#ptransport">transports</a> <a class="chip text" href="#pprotocol">protocol types</a> <a class="chip models" href="#pextra">jsonrpc · auth · oauthex</a> <a class="chip structs" href="#pstructs">structs</a> <a class="chip colors" href="#pmethods">methods · schema tags</a></p>
+<p class="ptitle core" id="pserver">server <span class="sub">mcp.NewServer · features · sessions</span> <a href="#pserver">→</a></p>
+<div class="module core"><pre><code>    <span class="c">// Server: create it, register tools / resources / prompts, run it</span>
+    <span class="k">func</span> mcp.<a class="fn used" id="fn-mcp-AddTool" href="examples.html?fn=mcp.AddTool" title="used in 23 examples">AddTool</a>[In, Out <span class="b">any</span>](s *Server, t *Tool, h <span class="f">ToolHandlerFor</span>[In, Out])     <span class="c">// Adds a tool and typed tool handler to the server</span>
+    <span class="k">func</span> mcp.<a class="fn used" id="fn-mcp-NewServer" href="examples.html?fn=mcp.NewServer" title="used in 27 examples">NewServer</a>(impl *Implementation, options *ServerOptions) *Server         <span class="c">// Creates a new MCP server</span>
+    <span class="k">func</span> (s *Server) <a class="fn used" id="fn-mcp-AddPrompt" href="examples.html?fn=mcp.AddPrompt" title="used in 4 examples">AddPrompt</a>(p *Prompt, h PromptHandler)                           <span class="c">// Adds a Prompt to the server, or replaces one with the same name</span>
+    <span class="k">func</span> (s *Server) <a class="fn used" id="fn-mcp-AddReceivingMiddleware" href="examples.html?fn=mcp.AddReceivingMiddleware" title="used in 1 example">AddReceivingMiddleware</a>(middleware ...<span class="t">Middleware</span>)                <span class="c">// Wraps the current receiving method handler using the provided middleware</span>
+    <span class="k">func</span> (s *Server) <a class="fn used" id="fn-mcp-AddResource" href="examples.html?fn=mcp.AddResource" title="used in 3 examples">AddResource</a>(r *Resource, h ResourceHandler)                     <span class="c">// Adds a Resource to the server, or replaces one with the same URI</span>
+    <span class="k">func</span> (s *Server) <a class="fn used" id="fn-mcp-AddResourceTemplate" href="examples.html?fn=mcp.AddResourceTemplate" title="used in 3 examples">AddResourceTemplate</a>(t *ResourceTemplate, h ResourceHandler)     <span class="c">// Adds a ResourceTemplate to the server, or replaces one with the same URI</span>
+    <span class="k">func</span> (s *Server) <span class="fn" id="fn-mcp-AddSendingMiddleware">AddSendingMiddleware</span>(middleware ...<span class="t">Middleware</span>)                  <span class="c">// Wraps the current sending method handler using the provided middleware</span>
+    <span class="k">func</span> (s *Server) <a class="fn used" href="examples.html?fn=mcp.AddTool" title="used in 23 examples">AddTool</a>(t *Tool, h ToolHandler)                                 <span class="c">// Adds a Tool to the server, or replaces one with the same name</span>
+    <span class="k">func</span> (s *Server) <a class="fn used" id="fn-mcp-Connect" href="examples.html?fn=mcp.Connect" title="used in 6 examples">Connect</a>(ctx context.<span class="t">Context</span>, t Transport, opts *ServerSessionOptions) (*ServerSession, <span class="b">error</span>) <span class="c">// Connects the MCP server over the given transport and starts handling messages</span>
+    <span class="k">func</span> (s *Server) <span class="fn" id="fn-mcp-RemovePrompts">RemovePrompts</span>(names ...<span class="b">string</span>)                                  <span class="c">// Removes the prompts with the given names</span>
+    <span class="k">func</span> (s *Server) <span class="fn" id="fn-mcp-RemoveResourceTemplates">RemoveResourceTemplates</span>(uriTemplates ...<span class="b">string</span>)                 <span class="c">// Removes the resource templates with the given URI templates</span>
+    <span class="k">func</span> (s *Server) <span class="fn" id="fn-mcp-RemoveResources">RemoveResources</span>(uris ...<span class="b">string</span>)                                 <span class="c">// Removes the resources with the given URIs</span>
+    <span class="k">func</span> (s *Server) <a class="fn used" id="fn-mcp-RemoveTools" href="examples.html?fn=mcp.RemoveTools" title="used in 1 example">RemoveTools</a>(names ...<span class="b">string</span>)                                    <span class="c">// Removes the tools with the given names</span>
+    <span class="k">func</span> (s *Server) <a class="fn used" id="fn-mcp-ResourceUpdated" href="examples.html?fn=mcp.ResourceUpdated" title="used in 1 example">ResourceUpdated</a>(ctx context.<span class="t">Context</span>, params *ResourceUpdatedNotificationParams) <span class="b">error</span> <span class="c">// Sends a notification to all clients that have subscribed to the resource specified in params</span>
+    <span class="k">func</span> (s *Server) <a class="fn used" id="fn-mcp-Run" href="examples.html?fn=mcp.Run" title="used in 21 examples">Run</a>(ctx context.<span class="t">Context</span>, t Transport) <span class="b">error</span>                     <span class="c">// Runs the server over the given transport, which must be persistent</span>
+    <span class="k">func</span> (s *Server) <span class="fn" id="fn-mcp-Sessions">Sessions</span>() iter.<span class="f">Seq</span>[*ServerSession]                             <span class="c">// Returns an iterator that yields the current set of server sessions</span>
+
+    <span class="c">// ServerSession: one connected client (call it back, notify it)</span>
+    <span class="k">func</span> (ss *ServerSession) <a class="fn used" id="fn-mcp-Close" href="examples.html?fn=mcp.Close" title="used in 7 examples">Close</a>() <span class="b">error</span>                                           <span class="c">// Performs a graceful shutdown of the connection, preventing new requests from being handled,…</span>
+    <span class="k">func</span> (ss *ServerSession) <a class="fn used" id="fn-mcp-CreateMessage" href="examples.html?fn=mcp.CreateMessage" title="used in 1 example">CreateMessage</a>(ctx context.<span class="t">Context</span>, params *CreateMessageParams) (*CreateMessageResult, <span class="b">error</span>) <span class="c">// Sends a sampling request to the client</span>
+    <span class="k">func</span> (ss *ServerSession) <span class="fn" id="fn-mcp-CreateMessageWithTools">CreateMessageWithTools</span>(ctx context.<span class="t">Context</span>, params *CreateMessageWithToolsParams) (*CreateMessageWithToolsResult, <span class="b">error</span>) <span class="c">// Sends a sampling request with tools to the client, returning a CreateMessageWithToolsResult…</span>
+    <span class="k">func</span> (ss *ServerSession) <a class="fn used" id="fn-mcp-Elicit" href="examples.html?fn=mcp.Elicit" title="used in 1 example">Elicit</a>(ctx context.<span class="t">Context</span>, params *ElicitParams) (*ElicitResult, <span class="b">error</span>) <span class="c">// Sends an elicitation request to the client asking for user input</span>
+    <span class="k">func</span> (ss *ServerSession) <a class="fn used" id="fn-mcp-ID" href="examples.html?fn=mcp.ID" title="used in 1 example">ID</a>() <span class="b">string</span>
+    <span class="k">func</span> (ss *ServerSession) <span class="fn" id="fn-mcp-InitializeParams">InitializeParams</span>() *InitializeParams                    <span class="c">// Returns the InitializeParams provided during the client&#x27;s initial connection</span>
+    <span class="k">func</span> (ss *ServerSession) <a class="fn used" id="fn-mcp-ListRoots" href="examples.html?fn=mcp.ListRoots" title="used in 1 example">ListRoots</a>(ctx context.<span class="t">Context</span>, params *ListRootsParams) (*ListRootsResult, <span class="b">error</span>) <span class="c">// Lists the client roots</span>
+    <span class="k">func</span> (ss *ServerSession) <span class="fn" id="fn-mcp-Log">Log</span>(ctx context.<span class="t">Context</span>, params *LoggingMessageParams) <span class="b">error</span> <span class="c">// Sends a log message to the client</span>
+    <span class="k">func</span> (ss *ServerSession) <span class="fn" id="fn-mcp-NotifyElicitationComplete">NotifyElicitationComplete</span>(ctx context.<span class="t">Context</span>, params *ElicitationCompleteParams) <span class="b">error</span> <span class="c">// Tells the client that the out-of-band (&quot;url&quot; mode) elicitation identified by…</span>
+    <span class="k">func</span> (ss *ServerSession) <a class="fn used" id="fn-mcp-NotifyProgress" href="examples.html?fn=mcp.NotifyProgress" title="used in 2 examples">NotifyProgress</a>(ctx context.<span class="t">Context</span>, params *ProgressNotificationParams) <span class="b">error</span> <span class="c">// Sends a progress notification from the server to the client associated with this session</span>
+    <span class="k">func</span> (ss *ServerSession) <span class="fn" id="fn-mcp-NotifyPromptListChanged">NotifyPromptListChanged</span>(ctx context.<span class="t">Context</span>, params *PromptListChangedParams) <span class="b">error</span> <span class="c">// Sends a &quot;notifications/prompts/list_changed&quot; notification to the client of this session</span>
+    <span class="k">func</span> (ss *ServerSession) <span class="fn" id="fn-mcp-NotifyResourceListChanged">NotifyResourceListChanged</span>(ctx context.<span class="t">Context</span>, params *ResourceListChangedParams) <span class="b">error</span> <span class="c">// Sends a &quot;notifications/resources/list_changed&quot; notification to the client of this session</span>
+    <span class="k">func</span> (ss *ServerSession) <span class="fn" id="fn-mcp-NotifyResourceUpdated">NotifyResourceUpdated</span>(ctx context.<span class="t">Context</span>, params *ResourceUpdatedNotificationParams) <span class="b">error</span> <span class="c">// Sends a &quot;notifications/resources/updated&quot; notification to the client of this session, about…</span>
+    <span class="k">func</span> (ss *ServerSession) <span class="fn" id="fn-mcp-NotifyToolListChanged">NotifyToolListChanged</span>(ctx context.<span class="t">Context</span>, params *ToolListChangedParams) <span class="b">error</span> <span class="c">// Sends a &quot;notifications/tools/list_changed&quot; notification to the client of this session</span>
+    <span class="k">func</span> (ss *ServerSession) <span class="fn" id="fn-mcp-Ping">Ping</span>(ctx context.<span class="t">Context</span>, params *PingParams) <span class="b">error</span>     <span class="c">// Pings the client</span>
+    <span class="k">func</span> (ss *ServerSession) <span class="fn" id="fn-mcp-Wait">Wait</span>() <span class="b">error</span>                                            <span class="c">// Waits for the connection to be closed by the client</span>
+
+    <span class="c">// ServerRequest: what every handler receives (req.Session, req.Params, req.Extra)</span>
+    <span class="k">func</span> (r *ServerRequest) <span class="fn" id="fn-mcp-ClientCapabilities">ClientCapabilities</span>() *ClientCapabilities <span class="c">// Returns the ClientCapabilities of the calling client</span>
+    <span class="k">func</span> (r *ServerRequest) <span class="fn" id="fn-mcp-ClientInfo">ClientInfo</span>() *Implementation             <span class="c">// Returns the Implementation identifying the calling client</span>
+    <span class="k">func</span> (r *ServerRequest) <span class="fn" id="fn-mcp-GetExtra">GetExtra</span>() *RequestExtra
+    <span class="k">func</span> (r *ServerRequest) <span class="fn" id="fn-mcp-GetID">GetID</span>() jsonrpc.<span class="t">ID</span>
+    <span class="k">func</span> (r *ServerRequest) <span class="fn" id="fn-mcp-GetParams">GetParams</span>() Params
+    <span class="k">func</span> (r *ServerRequest) <span class="fn" id="fn-mcp-GetSession">GetSession</span>() Session
+    <span class="k">func</span> (r *ServerRequest) <a class="fn used" id="fn-mcp-ProtocolVersion" href="examples.html?fn=mcp.ProtocolVersion" title="used in 3 examples">ProtocolVersion</a>() <span class="b">string</span>                 <span class="c">// Returns the protocol version negotiated for this request</span>
+
+    <span class="c">// Logging to the client with log/slog</span>
+    <span class="k">func</span> mcp.<a class="fn used" id="fn-mcp-NewLoggingHandler" href="examples.html?fn=mcp.NewLoggingHandler" title="used in 2 examples">NewLoggingHandler</a>(ss *ServerSession, opts *LoggingHandlerOptions) *LoggingHandler <span class="c">// Creates a LoggingHandler that logs to the given ServerSession using a slog.JSONHandler</span>
+    <span class="k">func</span> (h *LoggingHandler) <span class="fn" id="fn-mcp-Enabled">Enabled</span>(ctx context.<span class="t">Context</span>, level slog.<span class="t">Level</span>) <span class="b">bool</span>     <span class="c">// Implements slog.Handler.Enabled by comparing level to the ServerSession&#x27;s level</span>
+    <span class="k">func</span> (h *LoggingHandler) <a class="fn used" id="fn-mcp-Handle" href="examples.html?fn=mcp.Handle" title="used in 1 example">Handle</a>(ctx context.<span class="t">Context</span>, r slog.<span class="t">Record</span>) <span class="b">error</span>        <span class="c">// Implements slog.Handler.Handle by writing the Record to a JSONHandler, then calling…</span>
+    <span class="k">func</span> (h *LoggingHandler) <span class="fn" id="fn-mcp-WithAttrs">WithAttrs</span>(as []slog.<span class="t">Attr</span>) slog.<span class="t">Handler</span>                  <span class="c">// Implements slog.Handler.WithAttrs</span>
+    <span class="k">func</span> (h *LoggingHandler) <span class="fn" id="fn-mcp-WithGroup">WithGroup</span>(name <span class="b">string</span>) slog.<span class="t">Handler</span>                     <span class="c">// Implements slog.Handler.WithGroup</span>
+
+    <span class="c">// Errors with a meaning in the protocol</span>
+    <span class="k">func</span> mcp.<a class="fn used" id="fn-mcp-ResourceNotFoundError" href="examples.html?fn=mcp.ResourceNotFoundError" title="used in 4 examples">ResourceNotFoundError</a>(uri <span class="b">string</span>) <span class="b">error</span>                                 <span class="c">// Returns an error indicating that a resource being read could not be found</span>
+    <span class="k">func</span> mcp.<span class="fn" id="fn-mcp-URLElicitationRequiredError">URLElicitationRequiredError</span>(elicitations []*ElicitParams) <span class="b">error</span>         <span class="c">// Returns an error indicating that URL elicitation is required before the request can be processed</span>
+    <span class="k">func</span> mcp.<span class="fn" id="fn-mcp-ParseURLElicitationRequiredError">ParseURLElicitationRequiredError</span>(err <span class="b">error</span>) (elicitations []*ElicitParams, ok <span class="b">bool</span>, parseErr <span class="b">error</span>) <span class="c">// Extracts the URL mode elicitations from err if err wraps a *jsonrpc.Error with code…</span>
+
+    <span class="c">// Capabilities and custom methods</span>
+    <span class="k">func</span> mcp.<span class="fn" id="fn-mcp-AddReceivingCustomMethod">AddReceivingCustomMethod</span>[P <span class="f">paramsPtr</span>[T], R Result, T <span class="b">any</span>](s *Server, method <span class="b">string</span>, handler <span class="k">func</span>(ctx context.<span class="t">Context</span>, ss *ServerSession, params P) (R, <span class="b">error</span>)) <span class="b">error</span> <span class="c">// Registers a handler for a custom (non-standard) JSON-RPC method on the server</span>
+    <span class="k">func</span> mcp.<span class="fn" id="fn-mcp-AddSendingCustomMethod">AddSendingCustomMethod</span>[P <span class="f">paramsPtr</span>[PT], R Result, PT <span class="b">any</span>](c *Client, method <span class="b">string</span>) <span class="b">error</span> <span class="c">// Registers a custom JSON-RPC method that the client may send to the server</span>
+    <span class="k">func</span> (c *ServerCapabilities) <span class="fn" id="fn-mcp-AddExtension">AddExtension</span>(name <span class="b">string</span>, settings <span class="k">map</span>[<span class="b">string</span>]<span class="b">any</span>)  <span class="c">// Adds an extension with the given name and settings</span></code></pre></div>
+<p class="ptitle shapes" id="pclient">client <span class="sub">mcp.NewClient · ClientSession</span> <a href="#pclient">→</a></p>
+<div class="module shapes"><pre><code>    <span class="c">// Client: create it, then Connect to get a session</span>
+    <span class="k">func</span> mcp.<a class="fn used" id="fn-mcp-NewClient" href="examples.html?fn=mcp.NewClient" title="used in 6 examples">NewClient</a>(impl *Implementation, options *ClientOptions) *Client         <span class="c">// Creates a new Client</span>
+    <span class="k">func</span> (c *Client) <a class="fn used" href="examples.html?fn=mcp.AddReceivingMiddleware" title="used in 1 example">AddReceivingMiddleware</a>(middleware ...<span class="t">Middleware</span>)                <span class="c">// Wraps the current receiving method handler using the provided middleware</span>
+    <span class="k">func</span> (c *Client) <span class="fn" id="fn-mcp-AddRoots">AddRoots</span>(roots ...*Root)                                        <span class="c">// Adds the given roots to the client, replacing any with the same URIs, and notifies any…</span>
+    <span class="k">func</span> (c *Client) <span class="fn">AddSendingMiddleware</span>(middleware ...<span class="t">Middleware</span>)                  <span class="c">// Wraps the current sending method handler using the provided middleware</span>
+    <span class="k">func</span> (c *Client) <a class="fn used" href="examples.html?fn=mcp.Connect" title="used in 6 examples">Connect</a>(ctx context.<span class="t">Context</span>, t Transport, opts *ClientSessionOptions) (cs *ClientSession, err <span class="b">error</span>) <span class="c">// Begins an MCP session by connecting to a server over the given transport</span>
+    <span class="k">func</span> (c *Client) <span class="fn" id="fn-mcp-RemoveRoots">RemoveRoots</span>(uris ...<span class="b">string</span>)                                     <span class="c">// Removes the roots with the given URIs, and notifies any connected servers if the list has…</span>
+
+    <span class="c">// ClientSession: call the server</span>
+    <span class="k">func</span> (cs *ClientSession) <a class="fn used" id="fn-mcp-CallTool" href="examples.html?fn=mcp.CallTool" title="used in 5 examples">CallTool</a>(ctx context.<span class="t">Context</span>, params *CallToolParams) (*CallToolResult, <span class="b">error</span>) <span class="c">// Calls the tool with the given parameters</span>
+    <span class="k">func</span> (cs *ClientSession) <a class="fn used" href="examples.html?fn=mcp.Close" title="used in 7 examples">Close</a>() <span class="b">error</span>                                           <span class="c">// Performs a graceful close of the connection, preventing new requests from being handled, and…</span>
+    <span class="k">func</span> (cs *ClientSession) <span class="fn" id="fn-mcp-Complete">Complete</span>(ctx context.<span class="t">Context</span>, params *CompleteParams) (*CompleteResult, <span class="b">error</span>)
+    <span class="k">func</span> (cs *ClientSession) <span class="fn" id="fn-mcp-Discover">Discover</span>(ctx context.<span class="t">Context</span>, params *DiscoverParams) (*DiscoverResult, <span class="b">error</span>) <span class="c">// Makes an MCP &quot;server/discover&quot; request to the server and returns its result unchanged,…</span>
+    <span class="k">func</span> (cs *ClientSession) <span class="fn" id="fn-mcp-GetPrompt">GetPrompt</span>(ctx context.<span class="t">Context</span>, params *GetPromptParams) (*GetPromptResult, <span class="b">error</span>) <span class="c">// Gets a prompt from the server</span>
+    <span class="k">func</span> (cs *ClientSession) <a class="fn used" href="examples.html?fn=mcp.ID" title="used in 1 example">ID</a>() <span class="b">string</span>
+    <span class="k">func</span> (cs *ClientSession) <a class="fn used" id="fn-mcp-InitializeResult" href="examples.html?fn=mcp.InitializeResult" title="used in 3 examples">InitializeResult</a>() *InitializeResult
+    <span class="k">func</span> (cs *ClientSession) <span class="fn" id="fn-mcp-ListPrompts">ListPrompts</span>(ctx context.<span class="t">Context</span>, params *ListPromptsParams) (*ListPromptsResult, <span class="b">error</span>) <span class="c">// Lists prompts that are currently available on the server</span>
+    <span class="k">func</span> (cs *ClientSession) <span class="fn" id="fn-mcp-ListResourceTemplates">ListResourceTemplates</span>(ctx context.<span class="t">Context</span>, params *ListResourceTemplatesParams) (*ListResourceTemplatesResult, <span class="b">error</span>) <span class="c">// Lists the resource templates that are currently available on the server</span>
+    <span class="k">func</span> (cs *ClientSession) <span class="fn" id="fn-mcp-ListResources">ListResources</span>(ctx context.<span class="t">Context</span>, params *ListResourcesParams) (*ListResourcesResult, <span class="b">error</span>) <span class="c">// Lists the resources that are currently available on the server</span>
+    <span class="k">func</span> (cs *ClientSession) <a class="fn used" id="fn-mcp-ListTools" href="examples.html?fn=mcp.ListTools" title="used in 1 example">ListTools</a>(ctx context.<span class="t">Context</span>, params *ListToolsParams) (*ListToolsResult, <span class="b">error</span>) <span class="c">// Lists tools that are currently available on the server</span>
+    <span class="k">func</span> (cs *ClientSession) <a class="fn used" href="examples.html?fn=mcp.NotifyProgress" title="used in 2 examples">NotifyProgress</a>(ctx context.<span class="t">Context</span>, params *ProgressNotificationParams) <span class="b">error</span> <span class="c">// Sends a progress notification from the client to the server associated with this session</span>
+    <span class="k">func</span> (cs *ClientSession) <span class="fn">Ping</span>(ctx context.<span class="t">Context</span>, params *PingParams) <span class="b">error</span>     <span class="c">// Makes an MCP &quot;ping&quot; request to the server</span>
+    <span class="k">func</span> (cs *ClientSession) <a class="fn used" id="fn-mcp-Prompts" href="examples.html?fn=mcp.Prompts" title="used in 1 example">Prompts</a>(ctx context.<span class="t">Context</span>, params *ListPromptsParams) iter.<span class="f">Seq2</span>[*Prompt, <span class="b">error</span>] <span class="c">// Provides an iterator for all prompts available on the server, automatically fetching pages…</span>
+    <span class="k">func</span> (cs *ClientSession) <span class="fn" id="fn-mcp-ReadResource">ReadResource</span>(ctx context.<span class="t">Context</span>, params *ReadResourceParams) (*ReadResourceResult, <span class="b">error</span>) <span class="c">// Asks the server to read a resource and return its contents</span>
+    <span class="k">func</span> (cs *ClientSession) <a class="fn used" id="fn-mcp-ResourceTemplates" href="examples.html?fn=mcp.ResourceTemplates" title="used in 1 example">ResourceTemplates</a>(ctx context.<span class="t">Context</span>, params *ListResourceTemplatesParams) iter.<span class="f">Seq2</span>[*ResourceTemplate, <span class="b">error</span>] <span class="c">// Provides an iterator for all resource templates available on the server, automatically…</span>
+    <span class="k">func</span> (cs *ClientSession) <a class="fn used" id="fn-mcp-Resources" href="examples.html?fn=mcp.Resources" title="used in 1 example">Resources</a>(ctx context.<span class="t">Context</span>, params *ListResourcesParams) iter.<span class="f">Seq2</span>[*Resource, <span class="b">error</span>] <span class="c">// Provides an iterator for all resources available on the server, automatically fetching pages…</span>
+    <span class="k">func</span> (cs *ClientSession) <a class="fn used" id="fn-mcp-SetLoggingLevel" href="examples.html?fn=mcp.SetLoggingLevel" title="used in 1 example">SetLoggingLevel</a>(ctx context.<span class="t">Context</span>, params *SetLoggingLevelParams) <span class="b">error</span> <span class="c">// Sets the minimum severity level for log messages sent by the server</span>
+    <span class="k">func</span> (cs *ClientSession) <span class="fn" id="fn-mcp-Subscribe">Subscribe</span>(ctx context.<span class="t">Context</span>, params *SubscribeParams) <span class="b">error</span> <span class="c">// Sends a &quot;resources/subscribe&quot; request to the server, asking for notifications when the…</span>
+    <span class="k">func</span> (cs *ClientSession) <a class="fn used" id="fn-mcp-Tools" href="examples.html?fn=mcp.Tools" title="used in 1 example">Tools</a>(ctx context.<span class="t">Context</span>, params *ListToolsParams) iter.<span class="f">Seq2</span>[*Tool, <span class="b">error</span>] <span class="c">// Provides an iterator for all tools available on the server, automatically fetching pages and…</span>
+    <span class="k">func</span> (cs *ClientSession) <span class="fn" id="fn-mcp-Unsubscribe">Unsubscribe</span>(ctx context.<span class="t">Context</span>, params *UnsubscribeParams) <span class="b">error</span> <span class="c">// Cancels a previous ClientSession.Subscribe for params.URI</span>
+    <span class="k">func</span> (cs *ClientSession) <span class="fn">Wait</span>() <span class="b">error</span>                                            <span class="c">// Waits for the connection to be closed by the server</span>
+
+    <span class="c">// ClientRequest: what client handlers receive</span>
+    <span class="k">func</span> (r *ClientRequest) <span class="fn">GetExtra</span>() *RequestExtra
+    <span class="k">func</span> (r *ClientRequest) <span class="fn">GetID</span>() jsonrpc.<span class="t">ID</span>
+    <span class="k">func</span> (r *ClientRequest) <span class="fn">GetParams</span>() Params
+    <span class="k">func</span> (r *ClientRequest) <span class="fn">GetSession</span>() Session
+
+    <span class="c">// Capabilities and custom methods</span>
+    <span class="k">func</span> mcp.<span class="fn" id="fn-mcp-CallCustomMethod">CallCustomMethod</span>[P <span class="f">paramsPtr</span>[PT], R Result, PT <span class="b">any</span>](ctx context.<span class="t">Context</span>, cs *ClientSession, method <span class="b">string</span>, params P) (R, <span class="b">error</span>) <span class="c">// Sends a custom (non-standard) JSON-RPC method to the server and decodes the response into R</span>
+    <span class="k">func</span> (c *ClientCapabilities) <span class="fn">AddExtension</span>(name <span class="b">string</span>, settings <span class="k">map</span>[<span class="b">string</span>]<span class="b">any</span>)  <span class="c">// Adds an extension with the given name and settings</span></code></pre></div>
+<p class="ptitle textures" id="ptransport">transports <span class="sub">stdio · command · in-memory · streamable HTTP · SSE</span> <a href="#ptransport">→</a></p>
+<div class="module textures"><pre><code>    <span class="c">// Transports: Connect is called for you by Server.Run / Connect and Client.Connect</span>
+    <span class="k">func</span> mcp.<a class="fn used" id="fn-mcp-NewInMemoryTransports" href="examples.html?fn=mcp.NewInMemoryTransports" title="used in 4 examples">NewInMemoryTransports</a>() (*InMemoryTransport, *InMemoryTransport)        <span class="c">// Returns two InMemoryTransport objects that connect to each other</span>
+    <span class="k">func</span> (t *CommandTransport) <a class="fn used" href="examples.html?fn=mcp.Connect" title="used in 6 examples">Connect</a>(ctx context.<span class="t">Context</span>) (Connection, <span class="b">error</span>)      <span class="c">// Starts the command, and connects to it over stdin/stdout</span>
+    <span class="k">func</span> (t *IOTransport) <a class="fn used" href="examples.html?fn=mcp.Connect" title="used in 6 examples">Connect</a>(context.<span class="t">Context</span>) (Connection, <span class="b">error</span>)               <span class="c">// Implements the Transport interface</span>
+    <span class="k">func</span> (t *InMemoryTransport) <a class="fn used" href="examples.html?fn=mcp.Connect" title="used in 6 examples">Connect</a>(context.<span class="t">Context</span>) (Connection, <span class="b">error</span>)         <span class="c">// Implements the Transport interface</span>
+    <span class="k">func</span> (t *LoggingTransport) <a class="fn used" href="examples.html?fn=mcp.Connect" title="used in 6 examples">Connect</a>(ctx context.<span class="t">Context</span>) (Connection, <span class="b">error</span>)      <span class="c">// Connects the underlying transport, returning a Connection that writes logs to the configured…</span>
+    <span class="k">func</span> (c *SSEClientTransport) <a class="fn used" href="examples.html?fn=mcp.Connect" title="used in 6 examples">Connect</a>(ctx context.<span class="t">Context</span>) (Connection, <span class="b">error</span>)    <span class="c">// Connects through the client endpoint</span>
+    <span class="k">func</span> (t *SSEServerTransport) <a class="fn used" href="examples.html?fn=mcp.Connect" title="used in 6 examples">Connect</a>(context.<span class="t">Context</span>) (Connection, <span class="b">error</span>)        <span class="c">// Sends the &#x27;endpoint&#x27; event to the client</span>
+    <span class="k">func</span> (t *StdioTransport) <a class="fn used" href="examples.html?fn=mcp.Connect" title="used in 6 examples">Connect</a>(context.<span class="t">Context</span>) (Connection, <span class="b">error</span>)            <span class="c">// Implements the Transport interface</span>
+    <span class="k">func</span> (t *StreamableClientTransport) <a class="fn used" href="examples.html?fn=mcp.Connect" title="used in 6 examples">Connect</a>(ctx context.<span class="t">Context</span>) (Connection, <span class="b">error</span>) <span class="c">// Implements the Transport interface</span>
+    <span class="k">func</span> (t *StreamableServerTransport) <a class="fn used" href="examples.html?fn=mcp.Connect" title="used in 6 examples">Connect</a>(ctx context.<span class="t">Context</span>) (Connection, <span class="b">error</span>) <span class="c">// Implements the Transport interface</span>
+
+    <span class="c">// HTTP: serve MCP from a net/http server</span>
+    <span class="k">func</span> mcp.<span class="fn" id="fn-mcp-NewSSEHandler">NewSSEHandler</span>(getServer <span class="k">func</span>(request *http.<span class="t">Request</span>) *Server, opts *SSEOptions) *SSEHandler <span class="c">// Returns a new SSEHandler that creates and manages MCP sessions created via incoming HTTP…</span>
+    <span class="k">func</span> (h *SSEHandler) <span class="fn" id="fn-mcp-ServeHTTP">ServeHTTP</span>(w http.<span class="t">ResponseWriter</span>, req *http.<span class="t">Request</span>)
+    <span class="k">func</span> (t *SSEServerTransport) <span class="fn">ServeHTTP</span>(w http.<span class="t">ResponseWriter</span>, req *http.<span class="t">Request</span>) <span class="c">// Handles POST requests to the transport endpoint</span>
+    <span class="k">func</span> (t *SSEServerTransport) <span class="fn" id="fn-mcp-SupportsProtocolVersion">SupportsProtocolVersion</span>(version <span class="b">string</span>) <span class="b">bool</span>        <span class="c">// Reports whether the HTTP+SSE transport can serve the given protocol version</span>
+    <span class="k">func</span> mcp.<a class="fn used" id="fn-mcp-NewStreamableHTTPHandler" href="examples.html?fn=mcp.NewStreamableHTTPHandler" title="used in 2 examples">NewStreamableHTTPHandler</a>(getServer <span class="k">func</span>(*http.<span class="t">Request</span>) *Server, opts *StreamableHTTPOptions) *StreamableHTTPHandler <span class="c">// Returns a new StreamableHTTPHandler</span>
+    <span class="k">func</span> (h *StreamableHTTPHandler) <span class="fn">ServeHTTP</span>(w http.<span class="t">ResponseWriter</span>, req *http.<span class="t">Request</span>)
+    <span class="k">func</span> (t *StreamableServerTransport) <span class="fn">ServeHTTP</span>(w http.<span class="t">ResponseWriter</span>, req *http.<span class="t">Request</span>) <span class="c">// Handles a single HTTP request for the session</span>
+    <span class="k">func</span> (t *StreamableServerTransport) <span class="fn">SupportsProtocolVersion</span>(version <span class="b">string</span>) <span class="b">bool</span> <span class="c">// The streamable HTTP transport supports every legacy SDK protocol version, but the SEP-2575…</span>
+
+    <span class="c">// Resumable streams (event store)</span>
+    <span class="k">func</span> mcp.<span class="fn" id="fn-mcp-NewMemoryEventStore">NewMemoryEventStore</span>(opts *MemoryEventStoreOptions) *MemoryEventStore    <span class="c">// Creates a MemoryEventStore with the default value for MaxBytes</span>
+    <span class="k">func</span> (s *MemoryEventStore) <a class="fn used" id="fn-mcp-After" href="examples.html?fn=mcp.After" title="used in 1 example">After</a>(_ context.<span class="t">Context</span>, sessionID, streamID <span class="b">string</span>, index <span class="b">int</span>) iter.<span class="f">Seq2</span>[[]<span class="b">byte</span>, <span class="b">error</span>] <span class="c">// Implements EventStore.After</span>
+    <span class="k">func</span> (s *MemoryEventStore) <span class="fn" id="fn-mcp-Append">Append</span>(_ context.<span class="t">Context</span>, sessionID, streamID <span class="b">string</span>, data []<span class="b">byte</span>) <span class="b">error</span> <span class="c">// Implements EventStore.Append by recording data in memory</span>
+    <span class="k">func</span> (s *MemoryEventStore) <span class="fn" id="fn-mcp-MaxBytes">MaxBytes</span>() <span class="b">int</span>                                        <span class="c">// Returns the maximum number of bytes that the store will retain before purging data</span>
+    <span class="k">func</span> (s *MemoryEventStore) <span class="fn" id="fn-mcp-Open">Open</span>(_ context.<span class="t">Context</span>, sessionID, streamID <span class="b">string</span>) <span class="b">error</span> <span class="c">// Implements EventStore.Open</span>
+    <span class="k">func</span> (s *MemoryEventStore) <span class="fn" id="fn-mcp-SessionClosed">SessionClosed</span>(_ context.<span class="t">Context</span>, sessionID <span class="b">string</span>) <span class="b">error</span> <span class="c">// Implements EventStore.SessionClosed</span>
+    <span class="k">func</span> (s *MemoryEventStore) <span class="fn" id="fn-mcp-SetMaxBytes">SetMaxBytes</span>(n <span class="b">int</span>)                                    <span class="c">// Sets the maximum number of bytes the store will retain before purging data</span></code></pre></div>
+<p class="ptitle text" id="pprotocol">protocol types <span class="sub">results · content · annotations · meta</span> <a href="#pprotocol">→</a></p>
+<div class="module text"><pre><code>    <span class="c">// Results that may need more client input (multi round trip)</span>
+    <span class="k">func</span> (r *CallToolResult) <span class="fn" id="fn-mcp-GetError">GetError</span>() <span class="b">error</span>      <span class="c">// Returns the error set with SetError, or nil if none</span>
+    <span class="k">func</span> (r *CallToolResult) <span class="fn" id="fn-mcp-NeedsInput">NeedsInput</span>() <span class="b">bool</span>     <span class="c">// Reports whether this result requires further client input</span>
+    <span class="k">func</span> (r *CallToolResult) <span class="fn" id="fn-mcp-SetError">SetError</span>(err <span class="b">error</span>)   <span class="c">// Sets the error for the tool result and sets IsError to true</span>
+    <span class="k">func</span> (r *GetPromptResult) <span class="fn">NeedsInput</span>() <span class="b">bool</span>    <span class="c">// Reports whether this result requires further client input</span>
+    <span class="k">func</span> (r *ReadResourceResult) <span class="fn">NeedsInput</span>() <span class="b">bool</span> <span class="c">// Reports whether this result requires further client input</span>
+
+    <span class="c">// Protocol helpers</span>
+    <span class="k">func</span> mcp.<span class="fn" id="fn-mcp-HasParams">HasParams</span>(req Request) <span class="b">bool</span>          <span class="c">// Reports whether req carries params</span>
+    <span class="k">func</span> mcp.<span class="fn" id="fn-mcp-SupportedProtocolVersions">SupportedProtocolVersions</span>() []<span class="b">string</span> <span class="c">// Returns the protocol versions supported by this version of the SDK, newest first</span>
+
+    <span class="c">// Annotations, meta and caching</span>
+    <span class="k">func</span> (a *Annotations) <span class="fn" id="fn-mcp-HasPriority">HasPriority</span>() <span class="b">bool</span>     <span class="c">// Reports whether a priority was explicitly set with Annotations.SetPriority, received on the…</span>
+    <span class="k">func</span> (a *Annotations) <span class="fn" id="fn-mcp-SetPriority">SetPriority</span>(p <span class="b">float64</span>) <span class="c">// Sets the priority and marks it as explicitly present, so that a priority of 0 (least…</span>
+    <span class="k">func</span> (c Cacheable) <span class="fn" id="fn-mcp-GetCacheScope">GetCacheScope</span>() <span class="b">string</span>    <span class="c">// Returns the cache scope</span>
+    <span class="k">func</span> (c Cacheable) <span class="fn" id="fn-mcp-GetTTLMs">GetTTLMs</span>() <span class="b">int</span>            <span class="c">// Returns the TTL hint in milliseconds</span>
+    <span class="k">func</span> (e Event) <span class="fn" id="fn-mcp-Empty">Empty</span>() <span class="b">bool</span>                  <span class="c">// Reports whether the Event is empty</span>
+    <span class="k">func</span> (m Meta) <span class="fn" id="fn-mcp-GetMeta">GetMeta</span>() <span class="k">map</span>[<span class="b">string</span>]<span class="b">any</span>       <span class="c">// Returns metadata from a value</span>
+    <span class="k">func</span> (m *Meta) <span class="fn" id="fn-mcp-SetMeta">SetMeta</span>(x <span class="k">map</span>[<span class="b">string</span>]<span class="b">any</span>)     <span class="c">// Sets the metadata on a value</span>
+
+    <span class="c">// Other</span>
+    <span class="k">func</span> mcp.<span class="fn" id="fn-mcp-NewSchemaCache">NewSchemaCache</span>() *SchemaCache <span class="c">// Creates a new SchemaCache</span></code></pre></div>
+<p class="ptitle models" id="pextra">jsonrpc · auth · oauthex <span class="sub">low-level ids, OAuth helpers</span> <a href="#pextra">→</a></p>
+<div class="module models"><pre><code>    <span class="c">// package jsonrpc</span>
+    <span class="k">func</span> jsonrpc.<span class="fn" id="fn-jsonrpc-EncodeMessage">EncodeMessage</span>(msg Message) ([]<span class="b">byte</span>, <span class="b">error</span>)  <span class="c">// Serializes a JSON-RPC message to its wire format</span>
+    <span class="k">func</span> jsonrpc.<span class="fn" id="fn-jsonrpc-MakeID">MakeID</span>(v <span class="b">any</span>) (ID, <span class="b">error</span>)                   <span class="c">// Coerces the given Go value to an ID</span>
+    <span class="k">func</span> jsonrpc.<span class="fn" id="fn-jsonrpc-DecodeMessage">DecodeMessage</span>(data []<span class="b">byte</span>) (Message, <span class="b">error</span>) <span class="c">// Deserializes JSON-RPC wire format data into a Message</span>
+
+    <span class="c">// package auth</span>
+    <span class="k">func</span> auth.<span class="fn" id="fn-auth-GetAuthServerMetadata">GetAuthServerMetadata</span>(ctx context.<span class="t">Context</span>, issuerURL <span class="b">string</span>, httpClient *http.<span class="t">Client</span>) (*oauthex.<span class="t">AuthServerMeta</span>, <span class="b">error</span>) <span class="c">// Fetches authorization server metadata for the given issuer URL</span>
+    <span class="k">func</span> auth.<span class="fn" id="fn-auth-ProtectedResourceMetadataHandler">ProtectedResourceMetadataHandler</span>(metadata *oauthex.<span class="t">ProtectedResourceMetadata</span>) http.<span class="t">Handler</span> <span class="c">// Returns an http.Handler that serves OAuth 2.0 protected resource metadata (RFC 9728) with…</span>
+    <span class="k">func</span> auth.<span class="fn" id="fn-auth-RequireBearerToken">RequireBearerToken</span>(verifier TokenVerifier, opts *RequireBearerTokenOptions) <span class="k">func</span>(http.<span class="t">Handler</span>) http.<span class="t">Handler</span> <span class="c">// Returns a piece of middleware that verifies a bearer token using the verifier</span>
+    <span class="k">func</span> auth.<span class="fn" id="fn-auth-NewAuthorizationCodeHandler">NewAuthorizationCodeHandler</span>(config *AuthorizationCodeHandlerConfig) (*AuthorizationCodeHandler, <span class="b">error</span>) <span class="c">// Creates a new AuthorizationCodeHandler</span>
+    <span class="k">func</span> (h *auth.<span class="t">AuthorizationCodeHandler</span>) <span class="fn" id="fn-auth-Authorize">Authorize</span>(ctx context.<span class="t">Context</span>, req *http.<span class="t">Request</span>, resp *http.<span class="t">Response</span>) (err <span class="b">error</span>) <span class="c">// Performs the authorization flow</span>
+    <span class="k">func</span> (h *auth.<span class="t">AuthorizationCodeHandler</span>) <span class="fn" id="fn-auth-TokenSource">TokenSource</span>(ctx context.<span class="t">Context</span>) (oauth2.<span class="t">TokenSource</span>, <span class="b">error</span>)
+    <span class="k">func</span> auth.<span class="fn" id="fn-auth-TokenInfoFromContext">TokenInfoFromContext</span>(ctx context.<span class="t">Context</span>) *TokenInfo                   <span class="c">// Returns the TokenInfo stored in ctx, or nil if none</span>
+
+    <span class="c">// package oauthex</span>
+    <span class="k">func</span> oauthex.<span class="fn" id="fn-oauthex-ExchangeToken">ExchangeToken</span>(ctx context.<span class="t">Context</span>, tokenEndpoint <span class="b">string</span>, req *TokenExchangeRequest, clientCreds *ClientCredentials, httpClient *http.<span class="t">Client</span>) (*oauth2.<span class="t">Token</span>, <span class="b">error</span>) <span class="c">// Performs a token exchange request per RFC 8693 for Enterprise Managed Authorization (SEP-990)</span>
+    <span class="k">func</span> oauthex.<span class="fn" id="fn-oauthex-MatchesResource">MatchesResource</span>(claims []<span class="b">string</span>, resource <span class="b">string</span>) <span class="b">bool</span>              <span class="c">// Reports whether any of claims matches resource, treating a single trailing &quot;/&quot; as insignificant</span>
+    <span class="k">func</span> oauthex.<span class="fn" id="fn-oauthex-GetAuthServerMeta">GetAuthServerMeta</span>(ctx context.<span class="t">Context</span>, metadataURL, issuer <span class="b">string</span>, c *http.<span class="t">Client</span>) (*AuthServerMeta, <span class="b">error</span>) <span class="c">// Issues a GET request to retrieve authorization server metadata from an OAuth authorization…</span>
+    <span class="k">func</span> oauthex.<span class="fn" id="fn-oauthex-ParseWWWAuthenticate">ParseWWWAuthenticate</span>(headers []<span class="b">string</span>) ([]Challenge, <span class="b">error</span>)         <span class="c">// Parses a WWW-Authenticate header string</span>
+    <span class="k">func</span> (c *oauthex.<span class="t">ClientCredentials</span>) <span class="fn" id="fn-oauthex-Validate">Validate</span>() <span class="b">error</span>                             <span class="c">// Checks that the ClientCredentials are properly configured</span>
+    <span class="k">func</span> (e *oauthex.<span class="t">ClientRegistrationError</span>) <span class="fn" id="fn-oauthex-Error">Error</span>() <span class="b">string</span>
+    <span class="k">func</span> oauthex.<span class="fn" id="fn-oauthex-RegisterClient">RegisterClient</span>(ctx context.<span class="t">Context</span>, registrationEndpoint <span class="b">string</span>, clientMeta *ClientRegistrationMetadata, c *http.<span class="t">Client</span>) (*ClientRegistrationResponse, <span class="b">error</span>) <span class="c">// Performs Dynamic Client Registration according to RFC 7591</span>
+    <span class="k">func</span> oauthex.<span class="fn" id="fn-oauthex-GetProtectedResourceMetadata">GetProtectedResourceMetadata</span>(ctx context.<span class="t">Context</span>, metadataURL, resourceURL <span class="b">string</span>, c *http.<span class="t">Client</span>) (_ *ProtectedResourceMetadata, err <span class="b">error</span>) <span class="c">// Issues a GET request to retrieve protected resource metadata from a resource server</span></code></pre></div>
+<div id="fullgroup"><div class="leftgroup"><p class="ptitle structs" id="pstructs">structs</p><div class="module structs"><pre><code><span class="c">// ---- who you are (sent in initialize) ----</span>
+mcp.<span class="t">Implementation</span>{Name: <span class="s">&quot;notes&quot;</span>, Title: <span class="s">&quot;My notes&quot;</span>, Version: <span class="s">&quot;v1.0.0&quot;</span>}
+
+<span class="c">// ---- server options (all optional, nil is fine) ----</span>
+&amp;mcp.<span class="t">ServerOptions</span>{
+    Instructions:      <span class="s">&quot;when to use these tools&quot;</span>,   <span class="c">// added to the model&#x27;s context</span>
+    CompletionHandler: complete,                    <span class="c">// enables completion/complete</span>
+    SubscribeHandler:  sub, UnsubscribeHandler: unsub,
+    InitializedHandler, RootsListChangedHandler, ProgressNotificationHandler,
+    PageSize: <span class="n">1000</span>, KeepAlive: <span class="n">30</span> * time.<span class="t">Second</span>, Logger: slog.<span class="f">Default</span>(),
+}
+
+<span class="c">// ---- client options: handlers for what the server sends ----</span>
+&amp;mcp.<span class="t">ClientOptions</span>{
+    ElicitationHandler:    <span class="k">func</span>(ctx, *mcp.<span class="t">ElicitRequest</span>) (*mcp.<span class="t">ElicitResult</span>, <span class="b">error</span>),
+    CreateMessageHandler:  <span class="k">func</span>(ctx, *mcp.<span class="t">CreateMessageRequest</span>) (*mcp.<span class="t">CreateMessageResult</span>, <span class="b">error</span>),
+    LoggingMessageHandler, ProgressNotificationHandler,
+    ToolListChangedHandler, PromptListChangedHandler,
+    ResourceListChangedHandler, ResourceUpdatedHandler,
+}
+
+<span class="c">// ---- tools ----</span>
+&amp;mcp.<span class="t">Tool</span>{Name: <span class="s">&quot;add_note&quot;</span>, Title: <span class="s">&quot;Add note&quot;</span>, Description: <span class="s">&quot;for the model&quot;</span>,
+    InputSchema: <span class="b">nil</span>,  <span class="c">// AddTool infers it from In; set it for Server.AddTool</span>
+    OutputSchema: <span class="b">nil</span>, <span class="c">// inferred from Out (structured output)</span>
+    Annotations: &amp;mcp.<span class="t">ToolAnnotations</span>{ReadOnlyHint, DestructiveHint *<span class="b">bool</span>,
+        IdempotentHint, OpenWorldHint *<span class="b">bool</span>, Title}}
+<span class="k">type</span> <span class="f">ToolHandlerFor</span>[In, Out <span class="b">any</span>] <span class="k">func</span>(ctx, *mcp.<span class="t">CallToolRequest</span>, In) (*mcp.<span class="t">CallToolResult</span>, Out, <span class="b">error</span>)
+<span class="k">type</span> ToolHandler <span class="k">func</span>(ctx, *mcp.<span class="t">CallToolRequest</span>) (*mcp.<span class="t">CallToolResult</span>, <span class="b">error</span>) <span class="c">// raw: req.Params.Arguments</span>
+&amp;mcp.<span class="t">CallToolResult</span>{Content: []mcp.<span class="t">Content</span>{...}, StructuredContent: v, IsError: <span class="b">true</span>,
+    InputRequests: mcp.<span class="t">InputRequestMap</span>{...}} <span class="c">// &quot;ask the client first&quot; (see methods box)</span>
+
+<span class="c">// ---- content blocks (results, prompt messages, sampling) ----</span>
+&amp;mcp.<span class="t">TextContent</span>{Text: <span class="s">&quot;hi&quot;</span>}
+&amp;mcp.<span class="t">ImageContent</span>{MIMEType: <span class="s">&quot;image/png&quot;</span>, Data: pngBytes}   <span class="c">// raw bytes, base64 on the wire</span>
+&amp;mcp.<span class="t">AudioContent</span>{MIMEType: <span class="s">&quot;audio/wav&quot;</span>, Data: wavBytes}
+&amp;mcp.<span class="t">EmbeddedResource</span>{Resource: &amp;mcp.<span class="t">ResourceContents</span>{URI, MIMEType, Text | Blob}}
+&amp;mcp.<span class="t">ResourceLink</span>{URI: <span class="s">&quot;note://3&quot;</span>, Name: <span class="s">&quot;note 3&quot;</span>, MIMEType: <span class="s">&quot;text/plain&quot;</span>}
+
+<span class="c">// ---- resources and prompts ----</span>
+&amp;mcp.<span class="t">Resource</span>{URI: <span class="s">&quot;docs://readme&quot;</span>, Name: <span class="s">&quot;readme&quot;</span>, MIMEType: <span class="s">&quot;text/markdown&quot;</span>}
+&amp;mcp.<span class="t">ResourceTemplate</span>{URITemplate: <span class="s">&quot;users://{id}&quot;</span>, Name: <span class="s">&quot;user&quot;</span>}  <span class="c">// RFC 6570</span>
+<span class="k">type</span> ResourceHandler <span class="k">func</span>(ctx, *mcp.<span class="t">ReadResourceRequest</span>) (*mcp.<span class="t">ReadResourceResult</span>, <span class="b">error</span>)
+&amp;mcp.<span class="t">ReadResourceResult</span>{Contents: []*mcp.<span class="t">ResourceContents</span>{{URI, MIMEType, Text}}}
+&amp;mcp.<span class="t">Prompt</span>{Name: <span class="s">&quot;review&quot;</span>, Arguments: []*mcp.<span class="t">PromptArgument</span>{{Name: <span class="s">&quot;lang&quot;</span>, Required: <span class="b">true</span>}}}
+<span class="k">type</span> PromptHandler <span class="k">func</span>(ctx, *mcp.<span class="t">GetPromptRequest</span>) (*mcp.<span class="t">GetPromptResult</span>, <span class="b">error</span>)
+&amp;mcp.<span class="t">GetPromptResult</span>{Messages: []*mcp.<span class="t">PromptMessage</span>{{Role: <span class="s">&quot;user&quot;</span>, Content: &amp;mcp.<span class="t">TextContent</span>{}}}}
+
+<span class="c">// ---- transports ----</span>
+&amp;mcp.<span class="t">StdioTransport</span>{}                                   <span class="c">// server: os.Stdin / os.Stdout</span>
+&amp;mcp.<span class="t">CommandTransport</span>{Command: exec.<span class="f">Command</span>(<span class="s">&quot;./srv&quot;</span>)}   <span class="c">// client: start a stdio server</span>
+serverT, clientT := mcp.<span class="f">NewInMemoryTransports</span>()         <span class="c">// tests, same process</span>
+mcp.<span class="f">NewStreamableHTTPHandler</span>(getServer, &amp;mcp.<span class="t">StreamableHTTPOptions</span>{Stateless, JSONResponse})
+&amp;mcp.<span class="t">StreamableClientTransport</span>{Endpoint: <span class="s">&quot;http://localhost:8080/mcp&quot;</span>}
+&amp;mcp.<span class="t">LoggingTransport</span>{Transport: t, Writer: os.<span class="t">Stderr</span>}  <span class="c">// print every JSON-RPC message</span></code></pre></div></div>
+<div class="rightgroup"><p class="ptitle colors" id="pmethods">methods · schema tags</p><div class="module colors"><pre><code><span class="c">// ---- JSON-RPC method        Go side (server registers, client calls) ----</span>
+<span class="c">// server/discover            Client.Connect (automatic; &quot;initialize&quot; before 2026-07-28)</span>
+<span class="c">// tools/list                 cs.ListTools  · cs.Tools (iterator)</span>
+<span class="c">// tools/call                 cs.CallTool   ← mcp.AddTool / s.AddTool</span>
+<span class="c">// resources/list             cs.ListResources · cs.Resources</span>
+<span class="c">// resources/templates/list   cs.ListResourceTemplates</span>
+<span class="c">// resources/read             cs.ReadResource ← s.AddResource / AddResourceTemplate</span>
+<span class="c">// resources/subscribe        cs.Subscribe  ← ServerOptions.SubscribeHandler</span>
+<span class="c">// prompts/list, prompts/get  cs.ListPrompts, cs.GetPrompt ← s.AddPrompt</span>
+<span class="c">// completion/complete        cs.Complete   ← ServerOptions.CompletionHandler</span>
+<span class="c">// logging/setLevel           cs.SetLoggingLevel</span>
+<span class="c">// subscriptions/listen       opened by the client for notifications (2026-07-28)</span>
+<span class="c">// ping                       cs.Ping / ss.Ping</span>
+
+<span class="c">// ---- server needs input from the client (protocol 2026-07-28, SEP-2322) ----</span>
+<span class="c">// return &amp;mcp.CallToolResult{InputRequests: mcp.InputRequestMap{&quot;id&quot;: ask}}</span>
+<span class="c">//   ask = &amp;mcp.ElicitParams{...}          → ClientOptions.ElicitationHandler</span>
+<span class="c">//   ask = &amp;mcp.CreateMessageParams{...}   → CreateMessageHandler   (deprecated)</span>
+<span class="c">//   ask = &amp;mcp.ListRootsParams{}          → Client.AddRoots        (deprecated)</span>
+<span class="c">// the Go client answers and retries the call; read the answer with</span>
+<span class="c">//   req.Params.InputResponses[&quot;id&quot;].(*mcp.ElicitResult)</span>
+<span class="c">//   (sampling → *mcp.CreateMessageWithToolsResult, roots → *mcp.ListRootsResult)</span>
+<span class="c">// older protocol versions: ss.Elicit / ss.CreateMessage / ss.ListRoots mid-call</span>
+<span class="c">//   (check req.ProtocolVersion() &lt; &quot;2026-07-28&quot;)</span>
+
+<span class="c">// ---- server → client notifications ----</span>
+<span class="c">// notifications/progress     ss.NotifyProgress(token from req.Params.GetProgressToken())</span>
+<span class="c">// notifications/message      mcp.NewLoggingHandler(ss, nil) (slog)      (deprecated)</span>
+<span class="c">// notifications/*/list_changed  sent by AddTool / RemoveTools / AddPrompt ...</span>
+<span class="c">// notifications/resources/updated  s.ResourceUpdated(ctx, &amp;{URI})</span>
+
+<span class="c">// ---- input schema from struct tags (mcp.AddTool) ----</span>
+<span class="k">type</span> In <span class="k">struct</span> {
+    Query <span class="b">string</span>   <span class="s">`json:&quot;query&quot; jsonschema:&quot;what to search for&quot;`</span> <span class="c">// required</span>
+    Limit <span class="b">int</span>      <span class="s">`json:&quot;limit,omitempty&quot;`</span>                       <span class="c">// optional</span>
+    Tags  []<span class="b">string</span> <span class="s">`json:&quot;tags,omitempty&quot;`</span>                        <span class="c">// array of string</span>
+    Since *<span class="b">string</span>  <span class="s">`json:&quot;since&quot;`</span>                                 <span class="c">// pointer: optional</span>
+    skip  <span class="b">int</span>                                                     <span class="c">// unexported: ignored</span>
+}
+<span class="c">// use `json:&quot;-&quot;` to hide a field; struct{} means &quot;no arguments&quot;</span>
+
+<span class="c">// ---- rules of thumb ----</span>
+<span class="c">// stdio server: never write to stdout (it is the protocol); log to stderr</span>
+<span class="c">// tool failed? return an error from the handler -&gt; isError result the model sees</span>
+<span class="c">// bad request / unknown resource? protocol error (mcp.ResourceNotFoundError)</span>
+<span class="c">// test servers with mcp.NewInMemoryTransports, inspect with the MCP Inspector:</span>
+<span class="c">//   npx @modelcontextprotocol/inspector ./yourserver</span></code></pre></div></div></div>
+<div class="footer"><p>MCP Go SDK v1.9.0 — unofficial quick reference built for GoNotes. APIs extracted with <code>go doc</code>; every example compiles and its output is real. SDK © the Model Context Protocol authors, MIT license.</p></div>
+</div>
+
+</body>
+</html>
